@@ -11,6 +11,7 @@
     ],
   },
   "files": [
+    { "path": ".gitignore", "target-membership": [ "swift-course/resources" ] },
     { "kind": "folder", "path": "swift-course", "target-membership": [ "swift-course" ] },
     {
       "kind": "group",
