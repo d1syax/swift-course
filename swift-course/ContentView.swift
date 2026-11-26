@@ -1,3 +1,5 @@
+// xcode: set sdk=iOS
+
 //
 //  ContentView.swift
 //  swift-course
@@ -17,7 +19,7 @@ struct ContentView: View {
         .padding()
     }
     
-
+    
     
     func pegs(colors: Array<Color> = []) -> some View {
         HStack {
@@ -27,7 +29,7 @@ struct ContentView: View {
                     .foregroundStyle(colors[index])
             }
             MatchMarkers(matches: [.exact, .inexact, .nomatch, .exact])
-       }
+        }
     }
 }
 

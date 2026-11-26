@@ -1,3 +1,5 @@
+// xcode: set sdk=iOS
+
 //
 //  MatchMarkers.swift
 //  swift-course
@@ -22,7 +24,7 @@ struct MatchMarkers: View {
             VStack {
                 matchMarker(peg: 0)
                 matchMarker(peg: 1)
-
+                
             }
             VStack {
                 matchMarker(peg: 2)
