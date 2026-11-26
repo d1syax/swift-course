@@ -47,6 +47,26 @@ struct MatchMarkers: View {
     }
 }
 
+struct MatchMarkersPreview: View {
+    let matches: [Match]
+
+    var body: some View {
+        HStack {
+            ForEach(matches.indices, id: \.self) { _ in
+                Circle()
+            }
+            MatchMarkers(matches: matches)
+        }
+        .padding()
+    }
+}
+
 #Preview {
-    MatchMarkers(matches: [.exact, .inexact, .nomatch])
+    VStack {
+        MatchMarkersPreview(matches: [.exact, .inexact, .nomatch])
+        MatchMarkersPreview(matches: [.exact, .nomatch, .nomatch])
+        MatchMarkersPreview(matches: [.exact, .inexact, .exact, .inexact])
+        MatchMarkersPreview(matches: [.inexact, .inexact, .exact, .nomatch, .exact])
+        MatchMarkersPreview(matches: [.exact, .exact, .inexact, .inexact, .nomatch, .nomatch])
+    }
 }
