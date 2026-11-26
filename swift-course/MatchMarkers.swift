@@ -24,11 +24,16 @@ struct MatchMarkers: View {
             VStack {
                 matchMarker(peg: 0)
                 matchMarker(peg: 1)
-                
             }
             VStack {
                 matchMarker(peg: 2)
                 matchMarker(peg: 3)
+            }
+            if matches.count > 4 {
+                VStack {
+                    matchMarker(peg: 4)
+                    matchMarker(peg: 5)
+                }
             }
         }
     }
