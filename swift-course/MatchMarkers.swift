@@ -9,7 +9,6 @@
 
 import SwiftUI
 
-
 enum Match {
     case nomatch
     case exact
@@ -39,8 +38,9 @@ struct MatchMarkers: View {
     }
     
     func matchMarker(peg: Int) -> some View {
-        let exactCount: Int = matches.count(where: { match in match == .exact })
-        let foundCount: Int = matches.count(where: { match in match != .nomatch })
+        
+        let exactCount = matches.count { $0 == .exact }
+        let foundCount = matches.count { $0 != .nomatch }
         return Circle()
             .fill(exactCount > peg ? Color.primary : Color.clear)
             .strokeBorder(foundCount > peg ? Color.primary : Color.clear, lineWidth: 2).aspectRatio(1, contentMode: .fit)

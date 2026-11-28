@@ -184,3 +184,81 @@ struct MatchMarkers: View {
     }
 }
 ```
+
+# Lesson 03
+
+## matchMarker and return
+
+- 3 ways to write matchMarker:
+  - write return Circle (the normal way)
+  - put @ViewBuilder before func, then return is not needed
+  - if the function is one line, return is not needed at all
+- some people don't like @ViewBuilder on func and prefer "helicopter View" MatchMarker with peg as argument
+
+## ternary operator
+
+- ? : is like a small if-else, `exactCount > peg ? Color.primary : Color.clear`
+- we use it a lot in SwiftUI as arguments for modifiers
+
+## closures and $0
+
+how we get to the short version of count(where:):
+1. no need for ": Int", type inference does it
+2. first make a normal func isExact and pass it by name
+3. remove return and Match. (just .exact)
+4. put the code inside { } instead of the name, arguments go inside and we separate them from code with "in"
+5. remove types and parentheses, Swift knows them
+6. use $0 for the first argument, so no need for "match in"
+7. trailing closure: remove "where:" and put closure outside the parentheses
+
+```swift
+let exactCount = matches.count { $0 == .exact }
+let foundCount = matches.count { $0 != .nomatch }
+```
+
+"index in" in ForEach is the same thing. passing functions to functions is functional programming, we will do it a lot.
+
+## Model and UI
+
+- Model is the data and logic of the app (for us it's the CodeBreaker game), it doesn't depend on UI
+- UI is just a shell that shows Model
+- SwiftUI is declarative (we declare how things look) and reactive (UI changes by itself when Model changes)
+- we don't want 2 sources of truth, structs help because they are copied and read-only
+- @State means "this var is the source of truth"
+
+## struct vs class
+
+- struct and enum are value types (copied), class is reference type (pointer to the heap)
+- let struct can't be changed, let class can still be changed inside
+- passing struct to function gives a copy, so it can't be broken. Swift copies only when we change something, so it's not slow
+- class is good for sharing and has identity (the pointer). struct has no identity, so for ForEach we add var id (Identifiable)
+- Views are structs and read-only. UI changes because SwiftUI calls var body again
+
+## struct things
+
+- function parameter can have 2 names, outside one and inside one. `_` means no name for the caller: `multiply(5, by: 6)`
+- init sets all vars, no static and no return. if there is no init we get the default one
+
+## enum
+
+- every case can have its own data (associated data)
+- switch must have every case, we can use break (do nothing) and default (all others), no fallthrough
+- to get associated data: `case .drink(let brand, _):`, _ means "I don't care"
+- CaseIterable gives .allCases
+
+## generics
+
+- `struct Array<Element>`, Element is a placeholder, it becomes a real type when we write `Array<Int>`
+- VStack is also generic, Content can be any View
+
+## Optional
+
+- for variables that can have no value (Swift doesn't use null or -1)
+- Optional is an enum with 2 cases, .none and .some(T)
+- sugar:
+  - `String?` is Optional<String>, nil is .none
+  - `hello!` forces the value, crashes if nil
+  - `if let safeHello = hello { }` is the normal way to get value
+  - `??` gives default value if nil: `x ?? "foo"`
+- failable init is `init?`, it can return nil
+
