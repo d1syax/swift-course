@@ -8,10 +8,10 @@
 import SwiftUI
 
 @main
-struct swift_courseApp: App {
+struct CodeBreakerApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            CodeBreakerView()
         }
     }
 }
