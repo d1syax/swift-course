@@ -22,6 +22,8 @@ struct CodeBreaker {
     }
     
     mutating func attemptGuess() {
+        if guess.pegs.allSatisfy({ $0 == Code.missing }) { return }
+        if attempts.contains(where: { $0.pegs == guess.pegs }) { return }
         var attempt = guess
         attempt.kind = .attempt(guess.match(against: masterCode))
         attempts.append(attempt)
