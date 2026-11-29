@@ -10,13 +10,15 @@ import SwiftUI
 typealias Peg = Color
 
 struct CodeBreaker {
-    var masterCode: Code = Code(kind: .master)
-    var guess: Code = Code(kind: .guess)
+    var masterCode: Code
+    var guess: Code
     var attempts: [Code] = []
     let pegChoices: [Peg]
     
-    init(pegChoices: [Peg] = [.red, .green, .blue, .yellow]) {
+    init(pegChoices: [Peg] = [.red, .green, .blue, .yellow], pegCount: Int = 4) {
         self.pegChoices = pegChoices
+        masterCode = Code(kind: .master, pegCount: pegCount)
+        guess = Code(kind: .guess, pegCount: pegCount)
         masterCode.randomize(from: pegChoices)
         print(masterCode)
     }
@@ -42,7 +44,12 @@ struct CodeBreaker {
 
 struct Code {
     var kind: Kind
-    var pegs: [Peg] = Array(repeating: Code.missing, count: 4)
+    var pegs: [Peg]
+    
+    init(kind: Kind, pegCount: Int) {
+        self.kind = kind
+        pegs = Array(repeating: Code.missing, count: pegCount)
+    }
     
     static let missing: Peg = .clear
     

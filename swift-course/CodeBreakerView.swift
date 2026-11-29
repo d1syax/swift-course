@@ -10,8 +10,10 @@
 import SwiftUI
 
 struct CodeBreakerView: View {
-    @State var game = CodeBreaker(pegChoices: [.brown, .yellow, .orange, .black])
-    
+    static func makeGame() -> CodeBreaker {
+        CodeBreaker(pegChoices: [.brown, .yellow, .orange, .black], pegCount: Int.random(in: 3...6))
+    }
+    @State var game = CodeBreakerView.makeGame()
     var body: some View {
         VStack {
             view(for: game.masterCode)
@@ -39,11 +41,11 @@ struct CodeBreakerView: View {
     var restartButton: some View {
         Button("Restart") {
             withAnimation {
-                game = CodeBreaker(pegChoices: [.brown, .yellow, .orange, .black])
+                game = CodeBreakerView.makeGame()
             }
         }
     }
-        
+    
     func view(for code: Code) -> some View {
         HStack {
             ForEach(code.pegs.indices, id: \.self) { index in
