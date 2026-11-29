@@ -21,6 +21,7 @@ struct CodeBreakerView: View {
                     view(for: game.attempts[index])
                 }
             }
+            restartButton
         }
         .padding()
     }
@@ -35,6 +36,14 @@ struct CodeBreakerView: View {
         .minimumScaleFactor(0.1)
     }
     
+    var restartButton: some View {
+        Button("Restart") {
+            withAnimation {
+                game = CodeBreaker(pegChoices: [.brown, .yellow, .orange, .black])
+            }
+        }
+    }
+        
     func view(for code: Code) -> some View {
         HStack {
             ForEach(code.pegs.indices, id: \.self) { index in
