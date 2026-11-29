@@ -5,9 +5,9 @@
 //  Created by mac on 28.11.2026.
 //
 
-import SwiftUI
+import Foundation
 
-typealias Peg = Color
+typealias Peg = String
 
 struct CodeBreaker {
     var masterCode: Code
@@ -15,7 +15,7 @@ struct CodeBreaker {
     var attempts: [Code] = []
     let pegChoices: [Peg]
     
-    init(pegChoices: [Peg] = [.red, .green, .blue, .yellow], pegCount: Int = 4) {
+    init(pegChoices: [Peg] = ["red", "green", "blue", "yellow"], pegCount: Int = 4) {
         self.pegChoices = pegChoices
         masterCode = Code(kind: .master, pegCount: pegCount)
         guess = Code(kind: .guess, pegCount: pegCount)
@@ -51,7 +51,7 @@ struct Code {
         pegs = Array(repeating: Code.missing, count: pegCount)
     }
     
-    static let missing: Peg = .clear
+    static let missing: Peg = "clear"
     
     enum Kind: Equatable {
         case master
@@ -93,4 +93,3 @@ struct Code {
         return results
     }
 }
-
