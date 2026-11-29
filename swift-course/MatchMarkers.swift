@@ -49,7 +49,7 @@ struct MatchMarkers: View {
 
 struct MatchMarkersPreview: View {
     let matches: [Match]
-
+    
     var body: some View {
         HStack {
             ForEach(matches.indices, id: \.self) { _ in

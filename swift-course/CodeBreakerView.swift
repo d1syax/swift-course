@@ -1,7 +1,7 @@
 // xcode: set sdk=iOS
 
 //
-//  ContentView.swift
+//  CodeBreakerView.swift
 //  swift-course
 //
 //  Created by mac on 11.11.2026.
@@ -35,7 +35,7 @@ struct CodeBreakerView: View {
         .minimumScaleFactor(0.1)
     }
     
-     func view(for code: Code) -> some View {
+    func view(for code: Code) -> some View {
         HStack {
             ForEach(code.pegs.indices, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 10)
@@ -53,7 +53,7 @@ struct CodeBreakerView: View {
                             game.changeGuessPeg(at: index)
                         }
                     }
-                }
+            }
             MatchMarkers(matches: code.matches)
                 .overlay {
                     if code.kind == .guess {
