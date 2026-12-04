@@ -52,17 +52,13 @@ struct CodeBreakerView: View {
             CodeView(code: code, selection: $selection)
             Color.clear.aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    if let matches = code.matches {
-                        MatchMarkers(matches: matches)
-                    } else {
-                        if code.kind == .guess {
-                            guessButton
-                        }
+                    if code.kind == .guess {
+                        guessButton
                     }
                 }
         }
     }
-
+    
     struct GuessButton {
         static let minimumFontSize: CGFloat = 8
         static let maximumFontSize: CGFloat = 80

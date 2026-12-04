@@ -18,7 +18,7 @@ struct CodeView: View {
     
     var body: some View {
         ForEach(code.pegs.indices, id: \.self) { index in
-            PegView(peg: code.pegs[index])
+            PegView(peg: code.pegs[index], match: code.matches?[index])
                 .padding(Selection.border)
                 .background {
                     if selection == index, code.kind == .guess {

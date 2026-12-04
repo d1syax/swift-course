@@ -10,13 +10,15 @@ import SwiftUI
 struct PegView: View {
     // MARK: Data In
     let peg: Peg
+    var match: Match? = nil
     
     // MARK: - Body
     let pegShape = Circle()
     
     var body: some View {
         pegShape
-            .stroke()
+            .fill(fillColor)
+            .overlay { pegShape.stroke() }
             .overlay {
                 Text(peg)
                     .font(.system(size: 120))
@@ -24,6 +26,15 @@ struct PegView: View {
             }
             .contentShape(pegShape)
             .aspectRatio(1, contentMode: .fit)
+    }
+    
+    var fillColor: Color {
+        switch match {
+        case .exact: return .green
+        case .inexact: return .yellow
+        case .nomatch: return .gray
+        case nil: return .clear
+        }
     }
 }
 
