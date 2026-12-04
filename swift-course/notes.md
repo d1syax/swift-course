@@ -342,3 +342,73 @@ let foundCount = matches.count { $0 != .nomatch }
 - @Binding is never private, `$myData` is a Binding to @State
 - `@escaping` for a function that is stored and called later (like Button action)
 - @Observable (later) is like @Binding for classes
+
+
+# Lesson 06
+
+Only demos, all about data flow.
+
+## Refactoring
+
+- Refactor → Extract Selection to File moves a struct into its own file (did it for `Code`)
+- big chunks of a View go into separate "helicopter Views": `PegView`, `CodeView`, `PegChooser`
+- create new files with File → New → File from Template and check the folder
+
+## // MARK
+
+- `// MARK: Data In`, `Data Owned by Me`, `Data Shared with Me`, `Data Out Function`, `// MARK: - Body`
+- the dash draws a divider line in the jump bar
+- needed in A3 to get used to where data comes from and goes to
+
+## Data flow
+
+- `@State private` = my data, I am the source of truth
+- `@Binding` = someone else's data that I can change. Not private, no default value, always var. Pass it with `$selection`
+- two `@State`s for the same thing = two sources of truth and weird bugs (selection jumped to the wrong place)
+- if a View only reads the data, use `let`, not `@Binding`
+- Binding is not a pointer, it has get/set inside that reach the other @State
+
+## Designing data in
+
+- don't pass the whole `game` as @Binding just because it is easier to paste code
+- think what the View does: `PegChooser` shows `choices` and lets you choose → `let choices` and `onChoose: (Peg) -> Void`
+- what happens on choose (`setGuessPeg`, moving selection) is decided by the caller
+- `onChoose?(peg)`: if the function is Optional, it does nothing when nil
+
+## Small stuff
+
+- `ForEach(pegChoices, id: \.self)` without `.indices` because items are unique (should be a `Set`)
+- `Button(action:label:)`: two closures at the end, second one needs `label:`. Any View can be a label
+- `guard` is an `if` at the start of a function that protects it from bad input
+- `.background` puts a View behind, `.overlay` on top
+- `.opacity` looks bad in dark mode, so `extension Color` with own light gray
+- `CGFloat` is Double for drawing, they are mostly interchangeable now
+- Optional chaining: `attempts.last?.pegs == masterCode.pegs`, whole thing is nil if something is nil
+- computed vars (`isOver`, `pegCount`) are better than storing and syncing
+
+## Magic numbers
+
+- constants go to a struct inside the View with only `static let`s: `Selection.border`, `GuessButton.maximumFontSize`
+- all in one place and names work as documentation
+- can be moved to another file with `extension CodeBreakerView`
+
+## Bugs
+
+- `randomize` looped over `pegChoices.indices`, should be `pegs.indices` (crash when pegChoices > pegs)
+- AI autocomplete can pick a similar name, check it
+- preview crashed → run in simulator
+- `EXC_BAD_ACCESS` with fine code → Product → Clean Build Folder
+
+## Model
+
+- `guess.reset()` after an attempt, View updates itself because it reflects the Model
+- `master(isHidden: Bool)`: associated data only for master, so `isHidden` is computed and false for the rest
+- `isOver` reveals the master, `selection = 0` after a guess
+- hide master with `.overlay` and `if code.isHidden`, show `guess` only while the game is not over
+
+## Assignment 3
+
+- same CodeBreaker, but codes are words
+- `Words.swift` is given, `@Environment(\.words) var words`, `words.contains`, `words.random(length:)` (Optional)
+- `onChange(of: words.count)` for dictionary loading
+- also animation (next lecture)

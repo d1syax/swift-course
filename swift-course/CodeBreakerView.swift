@@ -8,6 +8,10 @@
 import SwiftUI
 
 struct CodeBreakerView: View {
+    // MARK: Data Owned by Me
+    @State private var game = CodeBreakerView.makeGame()
+    @State private var selection = 0
+    
     static func makeGame() -> CodeBreaker {
         let pegChoices: [Peg] = Bool.random()
             ? ["brown", "yellow", "orange", "black"]
@@ -15,16 +19,21 @@ struct CodeBreakerView: View {
         return CodeBreaker(pegChoices: pegChoices, pegCount: Int.random(in: 3...6))
     }
     
-    @State var game = CodeBreakerView.makeGame()
-    
+    // MARK: - Body
     var body: some View {
         VStack {
             view(for: game.masterCode)
             ScrollView {
-                view(for: game.guess)
+                if !game.isOver {
+                    view(for: game.guess)
+                }
                 ForEach(game.attempts.indices.reversed(), id: \.self) { index in
                     view(for: game.attempts[index])
                 }
+            }
+            PegChooser(choices: game.pegChoices) { peg in
+                game.setGuessPeg(peg, at: selection)
+                selection = (selection + 1) % game.pegCount
             }
             restartButton
         }
@@ -35,47 +44,25 @@ struct CodeBreakerView: View {
         Button("Guess") {
             withAnimation {
                 game.attemptGuess()
+                selection = 0
             }
         }
-        .font(.system(size: 80))
-        .minimumScaleFactor(0.1)
+        .font(.system(size: GuessButton.maximumFontSize))
+        .minimumScaleFactor(GuessButton.scaleFactor)
     }
     
     var restartButton: some View {
         Button("Restart") {
             withAnimation {
                 game = CodeBreakerView.makeGame()
+                selection = 0
             }
         }
     }
     
     func view(for code: Code) -> some View {
         HStack {
-            ForEach(code.pegs.indices, id: \.self) { index in
-                let peg = code.pegs[index]
-                RoundedRectangle(cornerRadius: 10)
-                    .foregroundStyle(Color(name: peg) ?? .clear)
-                    .overlay {
-                        if peg == Code.missingPeg {
-                            RoundedRectangle(cornerRadius: 10)
-                                .strokeBorder(Color.gray)
-                        }
-                    }
-                    .overlay {
-                        if Color(name: peg) == nil {
-                            Text(peg)
-                                .font(.system(size: 120))
-                                .minimumScaleFactor(9/120)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .aspectRatio(1, contentMode: .fit)
-                    .onTapGesture {
-                        if code.kind == .guess {
-                            game.changeGuessPeg(at: index)
-                        }
-                    }
-            }
+            CodeView(code: code, selection: $selection)
             Rectangle()
                 .foregroundStyle(Color.clear)
                 .aspectRatio(1, contentMode: .fit)
@@ -89,6 +76,13 @@ struct CodeBreakerView: View {
                     }
                 }
         }
+    }
+    
+    // MARK: Constants
+    struct GuessButton {
+        static let minimumFontSize: CGFloat = 8
+        static let maximumFontSize: CGFloat = 80
+        static let scaleFactor = minimumFontSize / maximumFontSize
     }
 }
 
@@ -105,6 +99,10 @@ extension Color {
         case "clear": self = .clear
         default: return nil
         }
+    }
+    
+    static func gray(_ brightness: CGFloat) -> Color {
+        Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
 }
 
