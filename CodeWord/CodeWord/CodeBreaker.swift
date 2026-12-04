@@ -10,14 +10,15 @@ import Foundation
 typealias Peg = String
 
 struct CodeBreaker {
-    var masterCode: Code = Code(kind: .master(isHidden: true))
-    var guess: Code = Code(kind: .guess)
+    var masterCode: Code
+    var guess: Code
     var attempts: [Code] = []
     let pegChoices: [Peg]
     
-    init(pegChoices: [Peg] = "QWERTYUIOPASDFGHJKLZXCVBNM".map { String($0) }) {
+    init(wordLength: Int, pegChoices: [Peg] = "QWERTYUIOPASDFGHJKLZXCVBNM".map { String($0) }) {
         self.pegChoices = pegChoices
-        masterCode.randomize(from: pegChoices)
+        masterCode = Code(kind: .master(isHidden: true), pegCount: wordLength)
+        guess = Code(kind: .guess, pegCount: wordLength)
     }
     
     var isOver: Bool {
@@ -38,14 +39,4 @@ struct CodeBreaker {
         guard guess.pegs.indices.contains(index) else { return }
         guess.pegs[index] = peg
     }
-    
-//    mutating func changeGuessPeg(at index: Int) {
-//        let existingPeg = guess.pegs[index]
-//        if let indexOfExistingPegInPegChoices = pegChoices.firstIndex(of: existingPeg) {
-//            let newPeg = pegChoices[(indexOfExistingPegInPegChoices + 1) % pegChoices.count]
-//            guess.pegs[index] = newPeg
-//        } else {
-//            guess.pegs[index] = pegChoices.first ?? Code.missingPeg
-//        }
-//    }
 }

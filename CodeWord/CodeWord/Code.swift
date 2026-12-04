@@ -9,7 +9,12 @@ import Foundation
 
 struct Code {
     var kind: Kind
-    var pegs: [Peg] = Array(repeating: Code.missingPeg, count: 5)
+    var pegs: [Peg]
+    
+    init(kind: Kind, pegCount: Int) {
+        self.kind = kind
+        pegs = Array(repeating: Code.missingPeg, count: pegCount)
+    }
     
     static let missingPeg: Peg = ""
     
