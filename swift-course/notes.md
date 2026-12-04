@@ -266,58 +266,79 @@ let foundCount = matches.count { $0 != .nomatch }
 
 ## Model
 
-- - CodeBreaker has: masterCode, guess, attempts, pegChoices
-- Code has: kind and pegs
+- CodeBreaker has: masterCode, guess, attempts, pegChoices. Code has: kind and pegs
 - `typealias Peg = Color`, Peg is just another name for Color
-- Model should import only Foundation. Color is a UI thing (green in light and dark mode are different colors), so for now we import SwiftUI, but in Assignment 2 Peg will be String
-- enum Kind is inside Code, so its full name is Code.Kind (namespacing). Small things that belong to the struct go inside, big things outside
-- start with let, change to var only when we really change it (pegChoices should be let)
-- every var needs a value, so we use defaults or init. init is good for things we do once at the start (random masterCode)
-- in init `self.pegChoices = pegChoices` because argument and var have the same name. A let can get its value in init
-
-## View uses Model
-
+- Model should import only Foundation. Color is a UI thing, so for now we import SwiftUI, but in Assignment 2 Peg will be String
+- enum Kind is inside Code, so its full name is Code.Kind (namespacing)
+- every var needs a value, so we use defaults or init. A let can get its value in init
 - rename with right-click → Refactor → Rename (not search and replace)
-- `let game = CodeBreaker()` and type inference, no need to write the type
-- UI shows the Model: `game.masterCode.pegs`, `view(for: code)` shows one Code (better to make it a helicopter View CodeView)
-- UI gets the tap (`.onTapGesture`), but the logic is in the Model: `game.changeGuessPeg(at: index)`
-- tap, not click, because it's iOS
+- the Model does the logic, the UI only shows it and sends taps: `.onTapGesture { game.changeGuessPeg(at: index) }`
 
-## changeGuessPeg
+## Optionals in changeGuessPeg
 
 - `firstIndex(of:)` returns Optional, so we use `if let`
-- `% pegChoices.count` goes back to 0 at the end
-- `pegChoices.first` is also Optional, `?? Code.missing` gives default (the `!` is only for development)
+- `pegChoices.first` is also Optional, `?? Code.missing` gives default (`!` is only for development)
 - `static let missing: Peg = .clear`, we write `Code.missing` because Swift can't infer it for a Peg
 
 ## mutating and @State
 
 - struct is immutable, so a function that changes it must be `mutating`
 - never use mutating in Views, var body is read-only
-- `@State` creates a State struct with a pointer to the heap (hidden `_game`), the only way to have mutable var in View. We can search @State to find the sources of truth
-- UI updates by itself when Model changes (reactive), only the changed part
+- `@State` makes a State struct with a pointer to the heap (hidden `_game`), the only way to have a mutable var in a View
+- UI updates by itself when the Model changes, only the changed part
 
-## attempts
+## value types
 
-- `var attempt = guess` makes a copy (value type), so changing attempt doesn't change guess
+- `var attempt = guess` makes a copy, so changing attempt doesn't change guess
 - no garbage collection in Swift, only automatic reference counting for classes
-- ForEach over attempts uses `.indices` because attempts can repeat. `.reversed()` puts the newest attempt near the guess
-- ScrollView fills all space and scrolls, `withAnimation` animates the change
-- `Button("Guess") { action }`
+- ForEach over attempts uses `.indices` because attempts can repeat
 
 ## associated data and Equatable
 
 - only attempt needs matches, so `case attempt([Match])`
 - `var matches` uses switch to get them: `case .attempt(let matches)`
-- == is a static func. Enums without associated data get it for free. With associated data we write `: Equatable` and Swift makes it for us if all data is Equatable
-- complex ViewBuilder can compile very slow
+- == is a static func. Enums without associated data get it for free. With associated data we write `: Equatable` and Swift makes it if all data is Equatable
+- a complex ViewBuilder can compile very slow
 
 ## UI things
 
 - `.overlay` puts a View on top and makes it fit the size (not like ZStack). Used for guessButton inside MatchMarkers
 - `.font(.system(size: 80))` and `.minimumScaleFactor(0.1)` make text fit the space
 - `.clear` peg doesn't get taps, so `.contentShape(Rectangle())`
-- gray border overlay when the peg is missing
-- `Array(repeating: Code.missing, count: 4)`
-- `randomize` uses a for loop (only for collections) and `randomElement()`
-- `print(masterCode)` to see the code and cheat
+- `withAnimation` animates the change
+
+# Lesson 05
+
+## Layout
+
+- container offers space → each view chooses its own size → container places it
+- HStack/VStack offer space to the least flexible view first, then take away the used space and offer the rest
+- not flexible: Text, Image. almost flexible: Circle. fully flexible: Rectangle (offered last)
+- container with a fully flexible view inside is also flexible
+- `.layoutPriority()` changes who is offered first (default 0)
+- Lazy stacks only lay out what is on screen (for ScrollView). LazyVGrid, Grid, ViewThatFits, Form and List are other containers
+- `.overlay` and `.background` take their size from the main view. For debugging: `.background(Rectangle().foregroundColor(.red))`
+- padding and aspectRatio affect layout, font doesn't
+
+## MatchMarkers fix
+
+- layout should stay the same when `matches` is empty
+- `matches` for master and guess makes no sense, so it is an Optional (`[Match]?`, nil for non-attempts)
+- guess button goes into an `.overlay` on a clear square Rectangle, so it is the same size as a peg
+
+## match(against:)
+
+- closures capture local variables around them
+- `reversed()` returns ReversedCollection, so wrap it with `Array()`
+- in `if` a comma means "and"
+
+## Data flow
+
+- data in: `let`, var with default value, init, environment
+- owned data: `@State`. shared data: `@Binding`
+- put all data flow at the top of the View with `// MARK:` comments
+- `@Environment(\.colorScheme)` reads environment values, `.environment(...)` changes them for a view and its subviews
+- @State is for UI things (the Model should be given to the View later), and always private
+- @Binding is never private, `$myData` is a Binding to @State
+- `@escaping` for a function that is stored and called later (like Button action)
+- @Observable (later) is like @Binding for classes

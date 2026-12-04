@@ -10,8 +10,8 @@ import SwiftUI
 struct CodeBreakerView: View {
     static func makeGame() -> CodeBreaker {
         let pegChoices: [Peg] = Bool.random()
-        ? ["brown", "yellow", "orange", "black"]
-        : ["😀", "🥳", "😎", "🤪"]
+            ? ["brown", "yellow", "orange", "black"]
+            : ["😀", "🥳", "😎", "🤪"]
         return CodeBreaker(pegChoices: pegChoices, pegCount: Int.random(in: 3...6))
     }
     
@@ -56,7 +56,7 @@ struct CodeBreakerView: View {
                 RoundedRectangle(cornerRadius: 10)
                     .foregroundStyle(Color(name: peg) ?? .clear)
                     .overlay {
-                        if peg == Code.missing {
+                        if peg == Code.missingPeg {
                             RoundedRectangle(cornerRadius: 10)
                                 .strokeBorder(Color.gray)
                         }
@@ -76,10 +76,16 @@ struct CodeBreakerView: View {
                         }
                     }
             }
-            MatchMarkers(matches: code.matches)
+            Rectangle()
+                .foregroundStyle(Color.clear)
+                .aspectRatio(1, contentMode: .fit)
                 .overlay {
-                    if code.kind == .guess {
-                        guessButton
+                    if let matches = code.matches {
+                        MatchMarkers(matches: matches)
+                    } else {
+                        if code.kind == .guess {
+                            guessButton
+                        }
                     }
                 }
         }
