@@ -11,6 +11,8 @@ struct CodeBreakerView: View {
     // MARK: Data Owned by Me
     @State private var game = CodeBreakerView.makeGame()
     @State private var selection = 0
+    @State private var restarting = false
+    @State private var hidesMostRecentMarkers = false
     
     static func makeGame() -> CodeBreaker {
         let pegChoices: [Peg] = Bool.random()
@@ -22,75 +24,66 @@ struct CodeBreakerView: View {
     // MARK: - Body
     var body: some View {
         VStack {
+            Button("Restart", systemImage: "arrow.circle.path", action: restart)
             CodeView(code: game.masterCode)
             ScrollView {
-                if !game.isOver {
+                if !game.isOver || restarting {
                     CodeView(code: game.guess, selection: $selection) {
-                        guessButton
+                        Button("Guess", action: guess)
+                            .flexibleSystemFont()
                     }
+                    .animation(nil, value: game.attempts.count)
+                    .opacity(restarting ? 0 : 1)
                 }
                 ForEach(game.attempts.indices.reversed(), id: \.self) { index in
                     CodeView(code: game.attempts[index]) {
-                        if let matches = game.attempts[index].matches {
+                        let showMarkers = !hidesMostRecentMarkers || index != game.attempts.count - 1
+                        if showMarkers, let matches = game.attempts[index].matches {
                             MatchMarkers(matches: matches)
                         }
                     }
+                    .transition(.attempt(game.isOver))
                 }
             }
-            PegChooser(choices: game.pegChoices) { peg in
-                game.setGuessPeg(peg, at: selection)
-                selection = (selection + 1) % game.pegCount
+            if !game.isOver {
+                PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
+                    .transition(.pegChooser)
             }
-            restartButton
         }
         .padding()
     }
     
-    var guessButton: some View {
-        Button("Guess") {
-            withAnimation {
-                game.attemptGuess()
-                selection = 0
-            }
-        }
-        .font(.system(size: GuessButton.maximumFontSize))
-        .minimumScaleFactor(GuessButton.scaleFactor)
+    func changePegAtSelection(to peg: Peg) {
+        game.setGuessPeg(peg, at: selection)
+        selection = (selection + 1) % game.pegCount
     }
     
-    var restartButton: some View {
-        Button("Restart") {
-            withAnimation {
+    func guess() {
+        withAnimation(.guess) {
+            let attemptCount = game.attempts.count
+            game.attemptGuess()
+            selection = 0
+            // hide the markers of the new attempt until it has landed
+            hidesMostRecentMarkers = game.attempts.count > attemptCount
+        } completion: {
+            withAnimation(.guess) {
+                hidesMostRecentMarkers = false
+            }
+        }
+    }
+    
+    func restart() {
+        // step 1: bring the (invisible) guess back, so the attempts do not slide under it
+        withAnimation(.restart) {
+            restarting = true
+        } completion: {
+            // step 2: the real restart
+            withAnimation(.restart) {
                 game = CodeBreakerView.makeGame()
                 selection = 0
+                restarting = false
             }
         }
-    }
-    
-    // MARK: Constants
-    struct GuessButton {
-        static let minimumFontSize: CGFloat = 8
-        static let maximumFontSize: CGFloat = 80
-        static let scaleFactor = minimumFontSize / maximumFontSize
-    }
-}
-
-extension Color {
-    init?(name: String) {
-        switch name {
-        case "red": self = .red
-        case "green": self = .green
-        case "blue": self = .blue
-        case "yellow": self = .yellow
-        case "brown": self = .brown
-        case "orange": self = .orange
-        case "black": self = .black
-        case "clear": self = .clear
-        default: return nil
-        }
-    }
-    
-    static func gray(_ brightness: CGFloat) -> Color {
-        Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
 }
 

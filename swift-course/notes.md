@@ -409,36 +409,60 @@ Only demos, all about data flow.
 
 # Lesson 07
 
-## Cleanup
-
-- removed the outline of the empty peg in PegView, the selection and the keyboard already show where to tap
-- files go into folders: Model (Code, CodeBreaker) and UI (the Views). Select files → New Folder from Selection
-
 ## Generic View with a ViewBuilder
 
 - `CodeView` takes an `ancillaryView` for the square at the end (Guess button, MatchMarkers or nothing), same idea as the content of VStack
 - `some View` doesn't work as a stored property type, so CodeView is generic: `CodeView<AncillaryView>: View where AncillaryView: View`
-- `where` = "I don't care what it is, but it has to be a View"
-- `@ViewBuilder let ancillaryView: () -> AncillaryView` has to be a function, a ViewBuilder needs a function
-- custom `init` gives defaults: `selection = .constant(-1)`, `ancillaryView = { EmptyView() }`, so no selection for master and attempts
+- it has to be a function (`@ViewBuilder let ancillaryView: () -> AncillaryView`), a ViewBuilder needs a function
+- custom `init` gives defaults: `selection = .constant(-1)`, `ancillaryView = { EmptyView() }`
 - in init `_selection = selection` (the Binding itself), `selection` is only a computed property made by @Binding
-- `@escaping` because the function is stored and called later
 - no static stored properties in generic types, so `Selection` is `fileprivate` outside of CodeView
-- no keywords in the code that don't do anything
 
 ## Animation
 
 - only changes can be animated: arguments of View modifiers and Views coming and going (transitions)
 - in the code everything changes instantly, the user just sees it a bit later
-- a View has to be on screen already (transition needs its container on screen too)
-- implicit: `.animation(_, value:)` only animates what's inside the View above it and only when `value` changes. Order matters. `nil` turns it off
-- explicit: `withAnimation` animates everything that changes in the block. Big hammer, `.animation()` and `.transaction()` fine tune it
-- `.transaction { t in t.animation = nil }` is for state (e.g. the master code), `.animation(nil, value:)` is for a change
-- `.animation()` on a container makes sense only for transitions inside it
-- Animation curves: `.linear`, `.easeInOut`, `.spring`, `.bouncy`. Also duration, delay, repeat
-- `.transition(...)` says how a View comes and goes. `AnyTransition`: `.opacity` (default), `.scale`, `.move(edge:)`, `.offset`, `.identity`, `.asymmetric(insertion:removal:)`
-- `.matchedGeometryEffect(id:in:)` with `@Namespace` is for flying a View between containers (selection box). Only one of the two Views in the UI at a time
-- `.onAppear` runs when the View appears, `.onChange(of:)` when the value changes (`initial: true` also runs at the start, old and new value version exists)
-- `TimelineView`, phase animator, keyframes for real animation
-- animation works through `Animatable`, Shape and ViewModifier give pieces, the system plays them
+- a View has to be on screen already, a transition needs its container on screen too
+- implicit: `.animation(_, value:)` only animates what is inside the View above it, and only when `value` changes. Order matters. `nil` turns it off
+- explicit: `withAnimation` animates everything that changes in the block. `.animation()` and `.transaction()` fine tune it
+- `.transition(...)` says how a View comes and goes. Default is opacity. `.asymmetric(insertion:removal:)` for different ones
+- `.matchedGeometryEffect(id:in:)` with `@Namespace` flies a View from one place to another (selection box)
+- `.onAppear` runs when the View appears, `.onChange(of:)` when the value changes
+
+
+# Lesson 08
+
+Animations were slowed down to 3 seconds to tune them, then back to default.
+
+## Constants for animation
+
+- constants live in extensions: `extension Animation { static let guess = ... }`, `extension AnyTransition { static let pegChooser = ... }`
+- type inference makes it `withAnimation(.guess)`, `.transition(.pegChooser)`
+- if it needs data, it is a `static func`: `.transition(.attempt(game.isOver))`
+- my own View modifier goes into an extension of View (`flexibleSystemFont()`), all extensions in `UIExtensions`
+
+## Chaining animations
+
+- `withAnimation(_, _ body:, completion:)`, `completion` runs when the animation is done
+- restart is 2 steps: first `restarting = true` (the guess comes back), then in the completion the real restart, so the attempts don't slide under the guess
+- same for the markers: `hidesMostRecentMarkers` hides the markers of the new attempt until it has landed
+- little @State like this for UI is normal
+
+## Turning animation off
+
+- `.animation(nil, value:)` is when something changes
+- `.transaction { $0.animation = nil }` is for some state. Used on the hidden master code, so it never fades
+- the transaction is made by withAnimation, it applies to everything changed in the block
+- modifiers that should still animate go AFTER `.animation(nil, ...)`
+
+## Transitions
+
+- `.move(edge: .bottom)` doesn't leave the screen because of the safe area, so `.offset(x: 0, y: 200)` (magic number for now)
+- new Views can only fade in if nothing is sliding out under them
+
+## Selection
+
+- `.animation(_, value:)` does nothing for a View that is just coming on screen (it is in an `if`)
+- fix: put the `if` into a `Group` (container that does nothing) and animate the Group
+- `matchedGeometryEffect` on the selection box makes it slide between pegs
 
