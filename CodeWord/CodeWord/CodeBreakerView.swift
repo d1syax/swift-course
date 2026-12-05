@@ -15,6 +15,7 @@ struct CodeBreakerView: View {
     @State private var game = CodeBreakerView.makeGame()
     @State private var selection: Int = 0
     @State private var checker = UITextChecker()
+    @State private var restarting = false
 
     static func makeGame() -> CodeBreaker {
         CodeBreaker(wordLength: Int.random(in: 3...6))
@@ -29,20 +30,23 @@ struct CodeBreakerView: View {
     
     var body: some View {
         VStack {
+            restartButton
             view(for: game.masterCode)
             ScrollView {
-                if !game.isOver {
+                if !game.isOver || restarting {
                     view(for: game.guess)
+                        .animation(nil, value: game.attempts.count)
+                        .opacity(restarting ? 0 : 1)
                 }
                 ForEach(game.attempts.indices.reversed(), id: \.self) { index in
                     view(for: game.attempts[index])
+                        .transition(.attempt(game.isOver))
                 }
             }
-            PegChooser(choices: game.pegChoices) { peg in
-                game.setGuessPeg(peg, at: selection)
-                selection = (selection + 1) % game.masterCode.pegs.count
+            if !game.isOver {
+                PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
+                    .transition(.keyboard)
             }
-            restartButton
         }
         .padding()
         .onChange(of: words.count, initial: true) {
@@ -59,23 +63,38 @@ struct CodeBreakerView: View {
     }
     
     var guessButton: some View {
-        Button("Guess") {
-            withAnimation {
-                game.attemptGuess()
-                selection = 0
-            }
-        }
-        .disabled(!isGuessValid)
-        .font(.system(size: GuessButton.maximumFontSize))
-        .minimumScaleFactor(GuessButton.scaleFactor)
+        Button("Guess", action: guess)
+            .disabled(!isGuessValid)
+            .flexibleSystemFont()
     }
     
     var restartButton: some View {
-        Button("Restart") {
-            withAnimation {
+        Button("Restart", systemImage: "arrow.circle.path", action: restart)
+    }
+    
+    func changePegAtSelection(to peg: Peg) {
+        game.setGuessPeg(peg, at: selection)
+        selection = (selection + 1) % game.masterCode.pegs.count
+    }
+    
+    func guess() {
+        withAnimation(.guess) {
+            game.attemptGuess()
+            selection = 0
+        }
+    }
+    
+    func restart() {
+        // step 1: bring the (invisible) guess back, so the attempts do not slide under it
+        withAnimation(.restart) {
+            restarting = true
+        } completion: {
+            // step 2: the real restart
+            withAnimation(.restart) {
                 game = CodeBreakerView.makeGame()
                 game.masterCode.word = masterWord(length: game.masterCode.pegs.count)
                 selection = 0
+                restarting = false
             }
         }
     }
@@ -90,18 +109,6 @@ struct CodeBreakerView: View {
                     }
                 }
         }
-    }
-    
-    struct GuessButton {
-        static let minimumFontSize: CGFloat = 8
-        static let maximumFontSize: CGFloat = 80
-        static let scaleFactor = minimumFontSize / maximumFontSize
-    }
-}
-
-extension Color {
-    static func gray(_ brightness: CGFloat) -> Color {
-        return Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
 }
 
