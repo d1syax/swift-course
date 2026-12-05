@@ -30,12 +30,6 @@ struct Code {
         case unknown
     }
     
-    mutating func randomize(from pegChoices: [Peg]) {
-        for index in pegs.indices {
-            pegs[index] = pegChoices.randomElement() ?? Code.missingPeg
-        }
-    }
-    
     var isHidden: Bool {
         switch kind {
         case .master(let isHidden): return isHidden
