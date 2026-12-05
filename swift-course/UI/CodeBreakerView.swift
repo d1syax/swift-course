@@ -8,29 +8,18 @@
 import SwiftUI
 
 struct CodeBreakerView: View {
+    // MARK: Data Shared with Me
+    let game: CodeBreaker
+    
     // MARK: Data Owned by Me
-    @State private var game = CodeBreakerView.makeGame()
     @State private var selection = 0
     @State private var restarting = false
     @State private var hidesMostRecentMarkers = false
     
-    static func makeGame() -> CodeBreaker {
-        let pegChoices: [Peg] = Bool.random()
-            ? ["brown", "yellow", "orange", "black"]
-            : ["😀", "🥳", "😎", "🤪"]
-        return CodeBreaker(pegChoices: pegChoices, pegCount: Int.random(in: 3...6))
-    }
-    
     // MARK: - Body
     var body: some View {
         VStack {
-            Button("Restart", systemImage: "arrow.circle.path", action: restart)
-            CodeView(code: game.masterCode) {
-                ElapsedTime(startTime: game.startTime, endTime: game.endTime)
-                    .flexibleSystemFont()
-                    .monospaced()
-                    .lineLimit(1)
-            }
+            CodeView(code: game.masterCode)
             ScrollView {
                 if !game.isOver {
                     CodeView(code: game.guess, selection: $selection) {
@@ -40,10 +29,10 @@ struct CodeBreakerView: View {
                     .animation(nil, value: game.attempts.count)
                     .opacity(restarting ? 0 : 1)
                 }
-                ForEach(game.attempts.indices.reversed(), id: \.self) { index in
-                    CodeView(code: game.attempts[index]) {
-                        let showMarkers = !hidesMostRecentMarkers || index != game.attempts.count - 1
-                        if showMarkers, let matches = game.attempts[index].matches {
+                ForEach(game.attempts, id: \.pegs) { attempt in
+                    CodeView(code: attempt) {
+                        let showMarkers = !hidesMostRecentMarkers || attempt.pegs != game.attempts.first?.pegs
+                        if showMarkers, let matches = attempt.matches {
                             MatchMarkers(matches: matches)
                         }
                     }
@@ -53,6 +42,16 @@ struct CodeBreakerView: View {
             if !game.isOver {
                 PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
                     .transition(.pegChooser)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button("Restart", systemImage: "arrow.circle.path", action: restart)
+            }
+            ToolbarItem {
+                ElapsedTime(startTime: game.startTime, endTime: game.endTime)
+                    .monospaced()
+                    .lineLimit(1)
             }
         }
         .padding()
@@ -81,7 +80,7 @@ struct CodeBreakerView: View {
         withAnimation(.restart) {
             // the guess only has to fade in when the game was won (it was gone)
             restarting = game.isOver
-            game = CodeBreakerView.makeGame()
+            game.restart()
             selection = 0
         } completion: {
             withAnimation(.restart) {
@@ -92,5 +91,8 @@ struct CodeBreakerView: View {
 }
 
 #Preview {
-    CodeBreakerView()
+    @Previewable @State var game = CodeBreaker(name: "Preview", pegChoices: ["red", "blue", "orange"])
+    NavigationStack {
+        CodeBreakerView(game: game)
+    }
 }

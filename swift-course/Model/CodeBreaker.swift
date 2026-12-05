@@ -6,41 +6,25 @@
 //
 
 import Foundation
+import Observation
 
 typealias Peg = String
 
-struct CodeBreaker {
+@Observable class CodeBreaker {
+    var name: String
     var masterCode: Code
     var guess: Code
-    var attempts: [Code] = []
+    var attempts: [Code] = []  // the most recent attempt is first
     let pegChoices: [Peg]
     var startTime: Date = .now
     var endTime: Date?
     
-    init(pegChoices: [Peg] = ["red", "green", "blue", "yellow"], pegCount: Int = 4) {
+    init(name: String = "Code Breaker", pegChoices: [Peg] = ["red", "green", "blue", "yellow"], pegCount: Int = 4) {
+        self.name = name
         self.pegChoices = pegChoices
         masterCode = Code(kind: .master(isHidden: true), pegCount: pegCount)
         guess = Code(kind: .guess, pegCount: pegCount)
         masterCode.randomize(from: pegChoices)
-        print(masterCode)
-    }
-    
-    mutating func attemptGuess() {
-        if guess.pegs.allSatisfy({ $0 == Code.missingPeg }) { return }
-        if attempts.contains(where: { $0.pegs == guess.pegs }) { return }
-        var attempt = guess
-        attempt.kind = .attempt(guess.match(against: masterCode))
-        attempts.append(attempt)
-        guess.reset()
-        if isOver {
-            endTime = .now
-            masterCode.kind = .master(isHidden: false)
-        }
-    }
-    
-    mutating func setGuessPeg(_ peg: Peg, at index: Int) {
-        guard guess.pegs.indices.contains(index) else { return }
-        guess.pegs[index] = peg
     }
     
     var pegCount: Int {
@@ -48,6 +32,45 @@ struct CodeBreaker {
     }
     
     var isOver: Bool {
-        attempts.last?.pegs == masterCode.pegs
+        attempts.first?.pegs == masterCode.pegs
+    }
+    
+    func restart() {
+        masterCode.kind = .master(isHidden: true)
+        masterCode.randomize(from: pegChoices)
+        guess.reset()
+        attempts.removeAll()
+        startTime = .now
+        endTime = nil
+    }
+    
+    func attemptGuess() {
+        if guess.pegs.allSatisfy({ $0 == Code.missingPeg }) { return }
+        // attempts must be unique, their pegs are their identity
+        if attempts.contains(where: { $0.pegs == guess.pegs }) { return }
+        var attempt = guess
+        attempt.kind = .attempt(guess.match(against: masterCode))
+        attempts.insert(attempt, at: 0)
+        guess.reset()
+        if isOver {
+            endTime = .now
+            masterCode.kind = .master(isHidden: false)
+        }
+    }
+    
+    func setGuessPeg(_ peg: Peg, at index: Int) {
+        guard guess.pegs.indices.contains(index) else { return }
+        guess.pegs[index] = peg
+    }
+}
+
+// a class knows its identity (the pointer), so == and hash use only the id
+extension CodeBreaker: Identifiable, Hashable {
+    static func == (lhs: CodeBreaker, rhs: CodeBreaker) -> Bool {
+        lhs.id == rhs.id
+    }
+    
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
     }
 }

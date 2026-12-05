@@ -502,3 +502,33 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 
 - reference type, passed as a pointer. Needs `@Observable` so the UI sees the changes
 - next: `CodeBreaker` becomes an `@Observable` class
+
+
+# Lesson 10
+
+## ForEach without indices
+
+- `ForEach(game.attempts, id: \.pegs)` instead of indices. Pegs are unique (duplicate guesses are ignored), stable (an attempt never changes) and Hashable
+- because ids are stable now, the most recent attempt can go first: `attempts.insert(attempt, at: 0)`, `isOver` checks `attempts.first`
+- making `Code` Hashable also works, but is pointless when `\.pegs` does the job
+- `Code: Identifiable` (`var id { pegs }`) would work too, but I wouldn't: the identity of a Code is not only its pegs (master, guess and attempt can have the same pegs)
+
+## List and navigation
+
+- `List` = ScrollView + VStack + dividers + ForEach. `.listStyle(.plain)` for choosing, `.grouped` for settings
+- the row is its own helicopter View (`GameSummary`), previews can be put in a `List` to see the real look
+- `NavigationStack` is the root. It makes `NavigationLink` work and shows the back button and the toolbar
+- `NavigationLink(value:)` + `.navigationDestination(for: Type.self)` builds the destination only on tap. The value must be Hashable. Different value types can have different destinations (the Cheat link)
+- `.toolbar` goes on the View that is shown in the stack, not on the stack. Use semantic placements (`.primaryAction`, `.automatic`) and let SwiftUI choose the side
+- `EditButton` in the toolbar gives edit mode (delete and move)
+- `"^[\(count) attempt](inflect: true)"` does the plural itself (works in other languages too)
+- `@Previewable @State` for state in a `#Preview` (not private)
+
+## Class as Model
+
+- `CodeBreaker` is now `@Observable class`. No more `mutating`, no `@Binding`: the View gets `let game: CodeBreaker` (pointer)
+- without `@Observable` the model changes but the UI doesn't see it (selection still worked, it is `@State`)
+- a class is Identifiable for free. Hashable and Equatable go in an extension and use only the `id`
+- `.onDelete` and `.onMove` on ForEach (`games.remove(atOffsets:)`, `games.move(fromOffsets:toOffset:)`) because `List($games, editActions:)` needs a Binding
+- `restart()` is a method of the same game now, so the game keeps its length and pegs
+

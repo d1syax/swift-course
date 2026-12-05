@@ -10,7 +10,7 @@ struct PegChooser: View {
     let choices: [Peg]
     
     // MARK: Data Out Function
-    let onChoose: ((Peg) -> Void)?
+    var onChoose: ((Peg) -> Void)?
     
     // MARK: - Body
     var body: some View {
