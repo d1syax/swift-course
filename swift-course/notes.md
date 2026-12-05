@@ -466,3 +466,39 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - fix: put the `if` into a `Group` (container that does nothing) and animate the Group
 - `matchedGeometryEffect` on the selection box makes it slide between pegs
 
+
+# Lesson 09
+
+## Pop quiz: guess row blinks on restart
+
+- debug animations: slow them down first, then look at which Views are involved
+- the culprit was `.opacity(restarting ? 0 : 1)`. It is needed only when the game is over
+- fix: `restarting = game.isOver` in `restart()`, then no `|| restarting` and no slide down needed
+
+## `.frame(width:height:)`
+
+- don't use it, the app has to work on iPad (A4). Use aspect ratios, `maxWidth`/`maxHeight` are ok
+
+## Elapsed time
+
+- Model owns `startTime` and `endTime: Date?` (set when the game is over)
+- `Text(date, format: .offset(to: startTime, allowedFields: [.minute, .second]))`
+- `Date.now` in body is evaluated once, so no ticking. `TimeDataSource<Date>.currentDate` ticks by itself
+- `.monospaced()` and `.lineLimit(1)` so it doesn't jump or wrap
+
+## Protocols
+
+- they are mostly code sharing: `extension View` gives all the modifiers
+- `some` hides the type, known at compile time. `any` is a slow runtime box, avoid it (ask the teacher first)
+
+## Equatable, Hashable, Identifiable
+
+- Equatable: `==` is just a func, usually synthesized. SwiftUI uses it to see if something changed, so don't make `Code ==` compare only pegs (hidden master would not update)
+- Hashable: equal things must have equal hashes, usually synthesized
+- Identifiable (`var id`): must be unique, stable and Hashable. Indices as id only work when items are added or removed at the end
+- first try to calculate the id from the vars, UUID is the last resort
+
+## Class
+
+- reference type, passed as a pointer. Needs `@Observable` so the UI sees the changes
+- next: `CodeBreaker` becomes an `@Observable` class

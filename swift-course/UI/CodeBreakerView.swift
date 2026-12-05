@@ -25,9 +25,14 @@ struct CodeBreakerView: View {
     var body: some View {
         VStack {
             Button("Restart", systemImage: "arrow.circle.path", action: restart)
-            CodeView(code: game.masterCode)
+            CodeView(code: game.masterCode) {
+                ElapsedTime(startTime: game.startTime, endTime: game.endTime)
+                    .flexibleSystemFont()
+                    .monospaced()
+                    .lineLimit(1)
+            }
             ScrollView {
-                if !game.isOver || restarting {
+                if !game.isOver {
                     CodeView(code: game.guess, selection: $selection) {
                         Button("Guess", action: guess)
                             .flexibleSystemFont()
@@ -73,14 +78,13 @@ struct CodeBreakerView: View {
     }
     
     func restart() {
-        // step 1: bring the (invisible) guess back, so the attempts do not slide under it
         withAnimation(.restart) {
-            restarting = true
+            // the guess only has to fade in when the game was won (it was gone)
+            restarting = game.isOver
+            game = CodeBreakerView.makeGame()
+            selection = 0
         } completion: {
-            // step 2: the real restart
             withAnimation(.restart) {
-                game = CodeBreakerView.makeGame()
-                selection = 0
                 restarting = false
             }
         }
