@@ -406,9 +406,39 @@ Only demos, all about data flow.
 - `isOver` reveals the master, `selection = 0` after a guess
 - hide master with `.overlay` and `if code.isHidden`, show `guess` only while the game is not over
 
-## Assignment 3
 
-- same CodeBreaker, but codes are words
-- `Words.swift` is given, `@Environment(\.words) var words`, `words.contains`, `words.random(length:)` (Optional)
-- `onChange(of: words.count)` for dictionary loading
-- also animation (next lecture)
+# Lesson 07
+
+## Cleanup
+
+- removed the outline of the empty peg in PegView, the selection and the keyboard already show where to tap
+- files go into folders: Model (Code, CodeBreaker) and UI (the Views). Select files → New Folder from Selection
+
+## Generic View with a ViewBuilder
+
+- `CodeView` takes an `ancillaryView` for the square at the end (Guess button, MatchMarkers or nothing), same idea as the content of VStack
+- `some View` doesn't work as a stored property type, so CodeView is generic: `CodeView<AncillaryView>: View where AncillaryView: View`
+- `where` = "I don't care what it is, but it has to be a View"
+- `@ViewBuilder let ancillaryView: () -> AncillaryView` has to be a function, a ViewBuilder needs a function
+- custom `init` gives defaults: `selection = .constant(-1)`, `ancillaryView = { EmptyView() }`, so no selection for master and attempts
+- in init `_selection = selection` (the Binding itself), `selection` is only a computed property made by @Binding
+- `@escaping` because the function is stored and called later
+- no static stored properties in generic types, so `Selection` is `fileprivate` outside of CodeView
+- no keywords in the code that don't do anything
+
+## Animation
+
+- only changes can be animated: arguments of View modifiers and Views coming and going (transitions)
+- in the code everything changes instantly, the user just sees it a bit later
+- a View has to be on screen already (transition needs its container on screen too)
+- implicit: `.animation(_, value:)` only animates what's inside the View above it and only when `value` changes. Order matters. `nil` turns it off
+- explicit: `withAnimation` animates everything that changes in the block. Big hammer, `.animation()` and `.transaction()` fine tune it
+- `.transaction { t in t.animation = nil }` is for state (e.g. the master code), `.animation(nil, value:)` is for a change
+- `.animation()` on a container makes sense only for transitions inside it
+- Animation curves: `.linear`, `.easeInOut`, `.spring`, `.bouncy`. Also duration, delay, repeat
+- `.transition(...)` says how a View comes and goes. `AnyTransition`: `.opacity` (default), `.scale`, `.move(edge:)`, `.offset`, `.identity`, `.asymmetric(insertion:removal:)`
+- `.matchedGeometryEffect(id:in:)` with `@Namespace` is for flying a View between containers (selection box). Only one of the two Views in the UI at a time
+- `.onAppear` runs when the View appears, `.onChange(of:)` when the value changes (`initial: true` also runs at the start, old and new value version exists)
+- `TimelineView`, phase animator, keyframes for real animation
+- animation works through `Animatable`, Shape and ViewModifier give pieces, the system plays them
+

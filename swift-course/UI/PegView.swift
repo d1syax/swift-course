@@ -16,11 +16,6 @@ struct PegView: View {
         pegShape
             .foregroundStyle(Color(name: peg) ?? .clear)
             .overlay {
-                if peg == Code.missingPeg {
-                    pegShape.strokeBorder(Color.gray)
-                }
-            }
-            .overlay {
                 if Color(name: peg) == nil {
                     Text(peg)
                         .font(.system(size: 120))
