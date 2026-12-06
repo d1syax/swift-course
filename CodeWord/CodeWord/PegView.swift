@@ -9,11 +9,11 @@ import SwiftUI
 
 struct PegView: View {
     // MARK: Data In
+    @Environment(\.settings) var settings
     let peg: Peg
     var match: Match? = nil
     
     // MARK: - Body
-    let pegShape = Circle()
     
     var body: some View {
         pegShape
@@ -28,11 +28,18 @@ struct PegView: View {
             .aspectRatio(1, contentMode: .fit)
     }
     
+    var pegShape: AnyShape {
+        switch settings.pegShape {
+        case .circle: AnyShape(Circle())
+        case .roundedRectangle: AnyShape(RoundedRectangle(cornerRadius: 10))
+        }
+    }
+    
     var fillColor: Color {
         switch match {
-        case .exact: return .green
-        case .inexact: return .yellow
-        case .nomatch: return .gray
+        case .exact: return settings.exactMatchColor
+        case .inexact: return settings.inexactMatchColor
+        case .nomatch: return settings.noMatchColor
         case nil: return .clear
         }
     }

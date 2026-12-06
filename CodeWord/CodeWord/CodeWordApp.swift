@@ -9,7 +9,7 @@ import SwiftUI
 struct CodeWordApp: App {
     var body: some Scene {
         WindowGroup {
-            CodeBreakerView()
+            GameChooser()
         }
     }
 }

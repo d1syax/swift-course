@@ -10,7 +10,6 @@ import SwiftUI
 extension Animation {
     static let codeWord = Animation.default
     static let guess = codeWord
-    static let restart = codeWord
     static let selection = codeWord
 }
 
@@ -18,7 +17,7 @@ extension AnyTransition {
     // the keyboard slides off the bottom of the screen (the safe area would stop .move(edge: .bottom))
     static let keyboard = AnyTransition.offset(x: 0, y: 300)
     
-    // attempts come down from the guess, and fly off to the right on restart
+    // attempts come down from the guess
     static func attempt(_ isOver: Bool) -> AnyTransition {
         AnyTransition.asymmetric(
             insertion: isOver ? .opacity : .move(edge: .top),
