@@ -6,17 +6,19 @@
 //
 
 import Foundation
-import Observation
+import SwiftData
 
 typealias Peg = String
 
-@Observable class CodeBreaker {
+// @Model is already @Observable, it is also Identifiable, Hashable and Equatable for free
+@Model class CodeBreaker {
     var name: String
-    var masterCode: Code
-    var guess: Code
-    var attempts: [Code] = []  // the most recent attempt is first
+    // cascade: deleting a game deletes its Codes from the Codes table
+    @Relationship(deleteRule: .cascade) var masterCode: Code
+    @Relationship(deleteRule: .cascade) var guess: Code
+    @Relationship(deleteRule: .cascade) var attempts: [Code] = []  // the most recent attempt is first
     var pegChoices: [Peg]
-    var startTime: Date?  // nil while the timer is paused
+    @Transient var startTime: Date?  // nil while the timer is paused, never stored
     var endTime: Date?
     var elapsedTime: TimeInterval = 0  // time collected before the current start
     
@@ -63,8 +65,8 @@ typealias Peg = String
         if guess.pegs.allSatisfy({ $0 == Code.missingPeg }) { return }
         // attempts must be unique, their pegs are their identity
         if attempts.contains(where: { $0.pegs == guess.pegs }) { return }
-        var attempt = guess
-        attempt.kind = .attempt(guess.match(against: masterCode))
+        // Code is a class now, `var attempt = guess` would be the same object, so make a real copy
+        let attempt = Code(kind: .attempt(guess.match(against: masterCode)), pegs: guess.pegs)
         attempts.insert(attempt, at: 0)
         guess.reset()
         if isOver {
@@ -77,16 +79,5 @@ typealias Peg = String
     func setGuessPeg(_ peg: Peg, at index: Int) {
         guard guess.pegs.indices.contains(index) else { return }
         guess.pegs[index] = peg
-    }
-}
-
-// a class knows its identity (the pointer), so == and hash use only the id
-extension CodeBreaker: Identifiable, Hashable {
-    static func == (lhs: CodeBreaker, rhs: CodeBreaker) -> Bool {
-        lhs.id == rhs.id
-    }
-    
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
     }
 }

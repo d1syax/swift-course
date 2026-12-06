@@ -591,3 +591,40 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - `@Environment(\.scenePhase)`: `.active` start, `.background` pause, `.inactive` is only a transition
 - a real `ViewModifier` (`ElapsedTimeTracker`) can have its own `@Environment`, `View.trackElapsedTime(in:)` is the nice name for it
 
+# Lesson 13
+
+## SwiftData basics
+
+- persistence: data survives quit/kill/reboot. SwiftData stores it in SQL, but we only work with normal Swift classes
+- `@Model` on a class replaces `@Observable` (it is already observable, never both). Needs `import SwiftData`. Only classes, so a struct in the Model has to become a class (then no `mutating`, and `var a = b` is a pointer, not a copy)
+- `@Model` also gives Identifiable, Hashable, Equatable for free, so my extension on `CodeBreaker` is deleted
+- a `@Model` var can be: numbers, String, Bool, Date, Data, another `@Model` (a relationship, own table), Codable struct/enum (a blob, can't search inside), Optionals, Arrays of these
+- Arrays of `@Model` come back unordered from the database. My `attempts` order has to be taken care of
+- a type that doesn't fit: store a primitive `_kind: String` and a computed `kind` with get/set. The rest of the code doesn't notice
+
+## Schema attributes
+
+- `@Relationship(deleteRule: .cascade)`: deleting a game deletes its Codes (works through an Array). `inverse:` is for a back pointer
+- `@Transient`: never stored. `startTime` is only for the running app. Warning: changing a `@Transient` var may not refresh the UI
+- also exist: `@Attribute(.unique)`, `.externalStorage` (big data like images)
+
+## Context and container
+
+- `@Environment(\.modelContext)` is the handle: `insert()`, `delete()`, `fetch()`, autosave, undo
+- `.modelContainer(for: CodeBreaker.self)` on the top View in `@main`. It says where the data lives. Reaching `Code` through the relationship is enough, no need to list it
+- fetching: `FetchDescriptor` = which model + `#Predicate` + `sortBy`. Predicate is turned into SQL, so only simple things: math, comparison, `&&`, dot notation, no computed vars, only `let` captured. Strings are case-sensitive
+- `@Query` does it all the time and updates the View like `@State`. Fixed filter/sort, for variables build the `@Query` in the View's `init` (next lecture)
+
+## Errors
+
+- `throws` function needs `try` and a `do { } catch { }` (`error` is there by default). `try!` crashes, `try?` gives nil on failure
+
+## What I did
+
+- `Code` is a `@Model` class. Its `init` sets `pegs` first, because `kind` is computed and everything stored must be ready before it
+- `Kind` to/from String: `description` and `init(_ string:)` (not failable, unknown string gives `.unknown`), from ChatGPT. String instead of Codable so it can be searched later
+- `Match: String` gives `rawValue` and `init?(rawValue:)` for free. `Kind: String` is impossible, it has associated data
+- bug from class instead of struct: `var attempt = guess` made one shared object, so I make a real `Code(kind:pegs:)` copy
+- my `Peg` is already a String, so no hex Color conversion was needed
+- new `.modelContainer(for: CodeBreaker.self)` in the App. Nothing is inserted yet, so nothing is saved until next lecture
+
