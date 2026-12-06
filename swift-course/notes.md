@@ -595,75 +595,55 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 
 ## SwiftData basics
 
-- persistence: data survives quit/kill/reboot. SwiftData stores it in SQL, but we only work with normal Swift classes
-- `@Model` on a class replaces `@Observable` (it is already observable, never both). Needs `import SwiftData`. Only classes, so a struct in the Model has to become a class (then no `mutating`, and `var a = b` is a pointer, not a copy)
-- `@Model` also gives Identifiable, Hashable, Equatable for free, so my extension on `CodeBreaker` is deleted
-- a `@Model` var can be: numbers, String, Bool, Date, Data, another `@Model` (a relationship, own table), Codable struct/enum (a blob, can't search inside), Optionals, Arrays of these
-- Arrays of `@Model` come back unordered from the database. My `attempts` order has to be taken care of
+- persistence: data survives quit/kill/reboot. SwiftData stores it in SQL, but I only work with normal Swift classes
+- `@Model` replaces `@Observable` (it is already observable) and works only on classes. So a struct in the Model becomes a class: no `mutating`, and `var a = b` is a pointer, not a copy
+- `@Model` also gives Identifiable, Hashable, Equatable for free, so my extension is deleted
+- allowed vars: numbers, String, Bool, Date, Data, another `@Model` (a relationship, own table), Codable (a blob, can't search inside), Optionals, Arrays of these
+- Arrays of `@Model` come back unordered, I have to order `attempts` myself
 - a type that doesn't fit: store a primitive `_kind: String` and a computed `kind` with get/set. The rest of the code doesn't notice
 
-## Schema attributes
+## Attributes, context, container
 
-- `@Relationship(deleteRule: .cascade)`: deleting a game deletes its Codes (works through an Array). `inverse:` is for a back pointer
-- `@Transient`: never stored. `startTime` is only for the running app. Warning: changing a `@Transient` var may not refresh the UI
-- also exist: `@Attribute(.unique)`, `.externalStorage` (big data like images)
-
-## Context and container
-
-- `@Environment(\.modelContext)` is the handle: `insert()`, `delete()`, `fetch()`, autosave, undo
-- `.modelContainer(for: CodeBreaker.self)` on the top View in `@main`. It says where the data lives. Reaching `Code` through the relationship is enough, no need to list it
-- fetching: `FetchDescriptor` = which model + `#Predicate` + `sortBy`. Predicate is turned into SQL, so only simple things: math, comparison, `&&`, dot notation, no computed vars, only `let` captured. Strings are case-sensitive
-- `@Query` does it all the time and updates the View like `@State`. Fixed filter/sort, for variables build the `@Query` in the View's `init` (next lecture)
-
-## Errors
-
-- `throws` function needs `try` and a `do { } catch { }` (`error` is there by default). `try!` crashes, `try?` gives nil on failure
+- `@Relationship(deleteRule: .cascade)`: deleting a game deletes its Codes. `@Transient`: never stored (`startTime`). Careful, a `@Transient` change may not refresh the UI
+- `@Environment(\.modelContext)` is the handle: `insert()`, `delete()`, `fetch()`, `save()`
+- `.modelContainer(for: CodeBreaker.self)` on the top View in `@main`. Reaching `Code` through the relationship is enough
+- `@Query` is a fetch that always keeps an Array up to date. `#Predicate` becomes SQL: simple math/comparison, dot notation, no computed vars, only `let` captured, Strings are case-sensitive
+- `throws` needs `try` and `do { } catch { }`. `try!` crashes, `try?` gives nil
 
 ## What I did
 
-- `Code` is a `@Model` class. Its `init` sets `pegs` first, because `kind` is computed and everything stored must be ready before it
-- `Kind` to/from String: `description` and `init(_ string:)` (not failable, unknown string gives `.unknown`), from ChatGPT. String instead of Codable so it can be searched later
-- `Match: String` gives `rawValue` and `init?(rawValue:)` for free. `Kind: String` is impossible, it has associated data
-- bug from class instead of struct: `var attempt = guess` made one shared object, so I make a real `Code(kind:pegs:)` copy
-- my `Peg` is already a String, so no hex Color conversion was needed
-- new `.modelContainer(for: CodeBreaker.self)` in the App. Nothing is inserted yet, so nothing is saved until next lecture
+- `Code` is a `@Model` class. `init` sets `pegs` first, because `kind` is computed and everything stored must be ready before it
+- `Kind` to/from String (from ChatGPT): `description` and a non-failable `init(_:)`. String instead of Codable so it can be searched later. `Match: String` gives `rawValue` for free, `Kind: String` is impossible (associated data)
+- bug from class instead of struct: `var attempt = guess` was one shared object, so I make a real `Code(kind:pegs:)`
+- my `Peg` is already a String, so no hex Color conversion
+- `.modelContainer(for:)` in the App. Nothing is inserted yet, so nothing is saved
 
 # Lesson 14
 
 ## Previews with a database
 
-- every `#Preview` that makes a `CodeBreaker` needs a container, but `#Preview` isn't a View, so no `.modelContainer()` on it
-- a preview trait: `#Preview(traits: .swiftData)`. It's a `PreviewModifier` with `makeSharedContext()` (async throws, makes a `ModelContainer`) and `body(content:context:)`
-- `ModelConfiguration(isStoredInMemoryOnly: true)`: previews restart all the time, nothing should hit the disk
-- `try` without `do-catch` is fine inside a function that `throws`
-- `extension PreviewTrait where T == Preview.ViewTraits` with a static `swiftData`, `@MainActor`
-- Views that don't take a game (`PegView`, `MatchMarkers`...) don't need it
+- `#Preview` isn't a View, so no `.modelContainer()` on it. A preview trait does it: `#Preview(traits: .swiftData)`
+- a `PreviewModifier` with `makeSharedContext()` (async throws, in-memory `ModelContainer`) and `body(content:context:)`. Plus a static `swiftData` in `extension PreviewTrait where T == Preview.ViewTraits`, `@MainActor`
+- Views that don't take a game don't need it
 
 ## The database is the source of truth
 
-- `@State var games` becomes `@Query var games: [CodeBreaker]`. It's read-only and always matches the database, even if somebody else changes it
-- write only through `@Environment(\.modelContext)`: `insert()` and `delete()` (no `try`), `save()` throws
-- insert and delete don't change `games` right away, only on the next UI pass. So selecting a fresh game right after `insert` crashes (`games[0]` is still empty) and I removed it
-- no `.onMove` anymore: the order comes from the sort. A manual order would need a priority var in the Model
-- editing a game = delete the old one + insert the copy. `if games.contains(gameToEdit)` handles a new game, and `insert` is outside the `if`
-- autosave happens when the app goes to the background. Pressing Stop in Xcode loses the last changes, so open the app switcher before Stop
-- changing the schema (new var) can't load old data. Delete the app from the simulator to clear the database
-- `fetch` needs `try` (throws), `fetchCount` only counts in SQL, much cheaper than fetching everything. `try?` gives an Optional, so `if let count = try? ...`
+- `@State var games` becomes `@Query var games`. Read-only, always matches the database. Write only with `modelContext.insert()` / `delete()`
+- they don't change `games` right away, only on the next UI pass. So selecting a fresh game right after `insert` crashes
+- `.onMove` is gone, the order comes from the sort. Editing = delete the old game + insert the copy
+- autosave runs when the app goes to the background, Stop in Xcode loses the last changes. A new var changes the schema and old data can't load: delete the app from the simulator
+- `fetchCount` only counts in SQL, cheaper than `fetch`. `try?` gives an Optional
 
 ## Attempts order
 
-- bug: after save and relaunch the attempts came back in a random order (`[Code]` is another table)
-- fix: `var timestamp = Date.now` in `Code`, real var is `_attempts`, and computed `attempts` sorts by timestamp (`sorted { $0.timestamp > $1.timestamp }`). The setter just stores
-- the `@Transient startTime` fix: touch `elapsedTime += 0.00001` when setting it, so the UI updates
+- after relaunch the attempts came back random (`[Code]` is another table)
+- fix: `timestamp = Date.now` in `Code`, stored `_attempts`, and computed `attempts` that sorts by timestamp
+- `@Transient startTime` fix: touch `elapsedTime += 0.00001` when setting it
 
 ## Sort and search
 
-- `@Query` can be changed only in `init` of the View. So `GameList` gets `sortBy` and `nameContains` as arguments, and the `Picker` and `.searchable` stay in `GameChooser`
-- in init: `_games = Query(filter:sort:order:)` (underscore = the property wrapper itself, like `_selection`)
-- `Query(sort: \CodeBreaker.name)`: here the keypath needs the type, unlike in `SortDescriptor`
-- `lastAttemptDate` with `order: .reverse` for the most recent first. It starts as `.now`, not nil, otherwise the order is random
-- `Picker` with `CaseIterable` enum and `ForEach(allCases, id: \.self)`, `.pickerStyle(.segmented)`. The label is only shown in a Form. A `title` var for nice text
-- `$sortOption.animation(.default)` animates the change
-- `.searchable(text:)` adds the standard search field
-- predicate: no `lowercased()` inside, so make constants outside (`let lowercaseSearch = search.lowercased()`) and check both `contains(lowercase) || contains(capitalized)`
-
+- `@Query` changes only in the View's `init`: `_games = Query(filter:sort:order:)`. So `GameList` gets `sortBy` and `nameContains`, while `Picker` and `.searchable` stay in `GameChooser`
+- `Query(sort: \CodeBreaker.name)` needs the type, `SortDescriptor` doesn't
+- `Picker` + `CaseIterable` enum + `ForEach(allCases, id: \.self)`, `.pickerStyle(.segmented)`, a `title` var for nice text, `$sortOption.animation(.default)`
+- `lastAttemptDate` with `order: .reverse`, starts as `.now` (nil gives random order)
+- predicate has no `lowercased()`, so make constants outside and check `contains(lowercase) || contains(capitalized)`
