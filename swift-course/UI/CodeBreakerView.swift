@@ -42,6 +42,7 @@ struct CodeBreakerView: View {
             if !game.isOver {
                 PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
                     .transition(.pegChooser)
+                    .frame(maxHeight: Constants.pegChooserMaxHeight)
             }
         }
         .toolbar {
@@ -88,6 +89,10 @@ struct CodeBreakerView: View {
             }
         }
     }
+}
+
+fileprivate struct Constants {
+    static let pegChooserMaxHeight: CGFloat = 90
 }
 
 #Preview {

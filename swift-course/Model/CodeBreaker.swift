@@ -15,7 +15,7 @@ typealias Peg = String
     var masterCode: Code
     var guess: Code
     var attempts: [Code] = []  // the most recent attempt is first
-    let pegChoices: [Peg]
+    var pegChoices: [Peg]
     var startTime: Date = .now
     var endTime: Date?
     

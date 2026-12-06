@@ -532,3 +532,32 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - `.onDelete` and `.onMove` on ForEach (`games.remove(atOffsets:)`, `games.move(fromOffsets:toOffset:)`) because `List($games, editActions:)` needs a Binding
 - `restart()` is a method of the same game now, so the game keeps its length and pegs
 
+
+# Lesson 11
+
+## iPad and Mac
+
+- `NavigationStack` is a stack of cards. `NavigationSplitView` splits the screen, on iPhone (compact width) it behaves like a stack, so no "if iPad" is needed
+- `NavigationSplitView(columnVisibility: .constant(.all))` + `.navigationSplitViewStyle(.balanced)` keeps both panes on screen. `.constant` because I don't care what the user does with the Binding
+- Mac: Destinations, remove macOS, add Mac (Designed for iPad). Mac has no swipe, but drag to move works without edit mode
+- no `.frame(width:height:)`. `.frame(maxHeight:)` is ok (the keyboard on a 3 peg game was huge), put the number into a constants struct
+
+## Titles and selection
+
+- `.navigationTitle` and `.navigationBarTitleDisplayMode(.inline)` go on the View that is shown
+- `List(selection: $selection)`: the type is the type of the `NavigationLink` values (`CodeBreaker?`). Clicking a link sets it, setting it clicks the link
+- if I own the selection, the detail is mine: `if let selection { CodeBreakerView(...) } else { Text("Choose a game!") }` and `.navigationDestination` is not used anymore
+- `.contextMenu` = right click (Mac) or long press (iOS). Buttons with a systemImage, `role: .destructive` is shown red
+- `withAnimation` for every new change (delete, add)
+- after a delete `onChange(of: games)` clears the selection if the game is gone. Works for swipe too
+- `onAppear` can run many times (iPhone, coming back), so `addSampleGames()` only adds if `games.isEmpty`
+- big Views become helicopter Views (`GameList`). Binding comes first, owned data after
+
+## Editor
+
+- `Form` = List with formatting, scrolls above the keyboard. `TextField("Name", text: $game.name)`
+- to bind into an `@Observable` you need `@Bindable var game`. It can bind to `$game.pegChoices[index]` too, so the var can't be `let`
+- `ColorPicker` for Color pegs. In my project pegs are Strings, so TextFields
+- in a `#Preview` an `@Observable` needs `@Previewable` too
+- next lecture: how to show the editor (sheet)
+
