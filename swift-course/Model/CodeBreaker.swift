@@ -16,8 +16,9 @@ typealias Peg = String
     var guess: Code
     var attempts: [Code] = []  // the most recent attempt is first
     var pegChoices: [Peg]
-    var startTime: Date = .now
+    var startTime: Date?  // nil while the timer is paused
     var endTime: Date?
+    var elapsedTime: TimeInterval = 0  // time collected before the current start
     
     init(name: String = "Code Breaker", pegChoices: [Peg] = ["red", "green", "blue", "yellow"], pegCount: Int = 4) {
         self.name = name
@@ -35,6 +36,19 @@ typealias Peg = String
         attempts.first?.pegs == masterCode.pegs
     }
     
+    func startTimer() {
+        if startTime == nil, !isOver {
+            startTime = .now
+        }
+    }
+    
+    func pauseTimer() {
+        if let startTime {
+            elapsedTime += Date.now.timeIntervalSince(startTime)
+        }
+        startTime = nil
+    }
+    
     func restart() {
         masterCode.kind = .master(isHidden: true)
         masterCode.randomize(from: pegChoices)
@@ -42,6 +56,7 @@ typealias Peg = String
         attempts.removeAll()
         startTime = .now
         endTime = nil
+        elapsedTime = 0
     }
     
     func attemptGuess() {
@@ -55,6 +70,7 @@ typealias Peg = String
         if isOver {
             endTime = .now
             masterCode.kind = .master(isHidden: false)
+            pauseTimer()
         }
     }
     

@@ -13,6 +13,7 @@ struct GameList: View {
     
     // MARK: Data Owned by Me
     @State private var games: [CodeBreaker] = []
+    @State private var gameToEdit: CodeBreaker?
     
     // MARK: - Body
     
@@ -23,7 +24,11 @@ struct GameList: View {
                     GameSummary(game: game)
                 }
                 .contextMenu {
+                    editButton(for: game) // editing a game
                     deleteButton(for: game)
+                }
+                .swipeActions(edge: .leading) {
+                    editButton(for: game).tint(.accentColor) // editing a game
                 }
             }
             .onDelete { offsets in
@@ -38,18 +43,55 @@ struct GameList: View {
         }
         .listStyle(.plain)
         .toolbar {
-            Button("Add Game", systemImage: "plus", action: addGame)
-            EditButton()
+            addButton
+            EditButton() // editing the List of games
         }
         .onAppear {
             addSampleGames()
         }
     }
     
-    func addGame() {
-        withAnimation {
-            games.append(CodeBreaker(name: "Untitled", pegChoices: ["red", "blue"], pegCount: 4))
+    func editButton(for game: CodeBreaker) -> some View {
+        Button("Edit", systemImage: "pencil") {
+            gameToEdit = game
         }
+    }
+    
+    var addButton: some View {
+        Button("Add Game", systemImage: "plus") {
+            gameToEdit = CodeBreaker(name: "Untitled", pegChoices: ["red", "blue"], pegCount: 4)
+        }
+        .sheet(isPresented: showGameEditor) {
+            gameEditor
+        }
+    }
+    
+    @ViewBuilder
+    var gameEditor: some View {
+        if let gameToEdit {
+            // the editor changes a copy, so Cancel leaves the original alone
+            // (and changing the pegs restarts the game for free)
+            let copyOfGameToEdit = CodeBreaker(name: gameToEdit.name, pegChoices: gameToEdit.pegChoices, pegCount: gameToEdit.pegCount)
+            GameEditor(game: copyOfGameToEdit) {
+                if let index = games.firstIndex(of: gameToEdit) {
+                    games[index] = copyOfGameToEdit
+                } else {
+                    games.insert(copyOfGameToEdit, at: 0)
+                }
+            }
+        }
+    }
+    
+    // the sheet is shown exactly when there is a game to edit, so there is no second @State to keep in sync
+    var showGameEditor: Binding<Bool> {
+        Binding<Bool>(
+            get: { gameToEdit != nil },
+            set: { newValue in
+                if !newValue {
+                    gameToEdit = nil
+                }
+            }
+        )
     }
     
     func deleteButton(for game: CodeBreaker) -> some View {

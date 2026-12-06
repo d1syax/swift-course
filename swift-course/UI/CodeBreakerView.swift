@@ -45,12 +45,13 @@ struct CodeBreakerView: View {
                     .frame(maxHeight: Constants.pegChooserMaxHeight)
             }
         }
+        .trackElapsedTime(in: game)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Restart", systemImage: "arrow.circle.path", action: restart)
             }
             ToolbarItem {
-                ElapsedTime(startTime: game.startTime, endTime: game.endTime)
+                ElapsedTime(startTime: game.startTime, endTime: game.endTime, elapsedTime: game.elapsedTime)
                     .monospaced()
                     .lineLimit(1)
             }
@@ -88,6 +89,43 @@ struct CodeBreakerView: View {
                 restarting = false
             }
         }
+    }
+}
+
+extension View {
+    func trackElapsedTime(in game: CodeBreaker) -> some View {
+        modifier(ElapsedTimeTracker(game: game))
+    }
+}
+
+// the timer runs only while the game is on screen and the app is active
+struct ElapsedTimeTracker: ViewModifier {
+    // MARK: Data In
+    @Environment(\.scenePhase) var scenePhase
+    
+    // MARK: Data Shared with Me
+    let game: CodeBreaker
+    
+    func body(content: Content) -> some View {
+        content
+            .onAppear {
+                game.startTimer()
+            }
+            .onDisappear {
+                game.pauseTimer()
+            }
+            // on iPad the same View stays, only the game changes
+            .onChange(of: game) { oldGame, newGame in
+                oldGame.pauseTimer()
+                newGame.startTimer()
+            }
+            .onChange(of: scenePhase) {
+                switch scenePhase {
+                case .active: game.startTimer()
+                case .background: game.pauseTimer()
+                default: break  // .inactive is only a transition
+                }
+            }
     }
 }
 

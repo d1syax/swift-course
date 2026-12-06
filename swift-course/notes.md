@@ -561,3 +561,33 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - in a `#Preview` an `@Observable` needs `@Previewable` too
 - next lecture: how to show the editor (sheet)
 
+
+# Lesson 12
+
+## Sheet, editor
+
+- a sheet is a modal View: `.sheet(isPresented:) { ... }` near the button. Always cancellable, animated by itself (no `withAnimation`)
+- `GameEditor` has Cancel (`.cancellationAction`) and Done (`.confirmationAction`) in the toolbar. It needs a `NavigationStack`, otherwise no toolbar
+- `@Environment(\.dismiss)` is a function that closes the sheet. Done calls `onChoose()` (closure from outside) and then `dismiss()`
+- `TextField` modifiers: `.onSubmit` (return key), `.autocapitalization(.words)`, `.autocorrectionDisabled()`
+- `.disabled(...)` works, but an `.alert("Title", isPresented:) { buttons } message: { Text }` explains why, so Done stays enabled
+- UI can add to the Model in an `extension CodeBreaker { var isValid }` (counts as UI code). `Set` has no duplicates
+- my own `button(_:systemImage:color:action:)` with `.tint(color)`, `color` is Optional with `nil` default. `@escaping` because it's stored
+- `_` as the external name so the call is `button("Add Peg", ...)`
+- when two pieces of state mean the same, make one a computed `Binding(get:set:)`: `showGameEditor` is `gameToEdit != nil`, and false sets `gameToEdit = nil`. No `onChange` and no `onDismiss` needed
+
+## Editing games
+
+- the same editor is used for Add and Edit: `gameToEdit` is the new game or the existing one
+- the editor works on a copy (a class doesn't copy itself), Done swaps it in (`games[index] = copy`) or inserts at 0
+- context menu `Edit` and `.swipeActions(edge: .leading)` with `.tint(.accentColor)` (no swipe on the Mac)
+- a comment when two names look alike: `editButton(for:)` vs `EditButton()`
+
+## Elapsed time (again)
+
+- the timer must run only while the game is on screen: `startTime: Date?` (nil = paused), `elapsedTime` collects the past
+- `pauseTimer()` adds `Date.now.timeIntervalSince(startTime)`, `startTimer()` sets `startTime = .now`. The format starts at `startTime - elapsedTime`. Pause icon when paused
+- `onAppear`/`onDisappear` is enough on iPhone. On iPad the same View just gets another game, so `.onChange(of: game) { old, new in ... }`
+- `@Environment(\.scenePhase)`: `.active` start, `.background` pause, `.inactive` is only a transition
+- a real `ViewModifier` (`ElapsedTimeTracker`) can have its own `@Environment`, `View.trackElapsedTime(in:)` is the nice name for it
+
