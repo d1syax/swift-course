@@ -628,3 +628,42 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - my `Peg` is already a String, so no hex Color conversion was needed
 - new `.modelContainer(for: CodeBreaker.self)` in the App. Nothing is inserted yet, so nothing is saved until next lecture
 
+# Lesson 14
+
+## Previews with a database
+
+- every `#Preview` that makes a `CodeBreaker` needs a container, but `#Preview` isn't a View, so no `.modelContainer()` on it
+- a preview trait: `#Preview(traits: .swiftData)`. It's a `PreviewModifier` with `makeSharedContext()` (async throws, makes a `ModelContainer`) and `body(content:context:)`
+- `ModelConfiguration(isStoredInMemoryOnly: true)`: previews restart all the time, nothing should hit the disk
+- `try` without `do-catch` is fine inside a function that `throws`
+- `extension PreviewTrait where T == Preview.ViewTraits` with a static `swiftData`, `@MainActor`
+- Views that don't take a game (`PegView`, `MatchMarkers`...) don't need it
+
+## The database is the source of truth
+
+- `@State var games` becomes `@Query var games: [CodeBreaker]`. It's read-only and always matches the database, even if somebody else changes it
+- write only through `@Environment(\.modelContext)`: `insert()` and `delete()` (no `try`), `save()` throws
+- insert and delete don't change `games` right away, only on the next UI pass. So selecting a fresh game right after `insert` crashes (`games[0]` is still empty) and I removed it
+- no `.onMove` anymore: the order comes from the sort. A manual order would need a priority var in the Model
+- editing a game = delete the old one + insert the copy. `if games.contains(gameToEdit)` handles a new game, and `insert` is outside the `if`
+- autosave happens when the app goes to the background. Pressing Stop in Xcode loses the last changes, so open the app switcher before Stop
+- changing the schema (new var) can't load old data. Delete the app from the simulator to clear the database
+- `fetch` needs `try` (throws), `fetchCount` only counts in SQL, much cheaper than fetching everything. `try?` gives an Optional, so `if let count = try? ...`
+
+## Attempts order
+
+- bug: after save and relaunch the attempts came back in a random order (`[Code]` is another table)
+- fix: `var timestamp = Date.now` in `Code`, real var is `_attempts`, and computed `attempts` sorts by timestamp (`sorted { $0.timestamp > $1.timestamp }`). The setter just stores
+- the `@Transient startTime` fix: touch `elapsedTime += 0.00001` when setting it, so the UI updates
+
+## Sort and search
+
+- `@Query` can be changed only in `init` of the View. So `GameList` gets `sortBy` and `nameContains` as arguments, and the `Picker` and `.searchable` stay in `GameChooser`
+- in init: `_games = Query(filter:sort:order:)` (underscore = the property wrapper itself, like `_selection`)
+- `Query(sort: \CodeBreaker.name)`: here the keypath needs the type, unlike in `SortDescriptor`
+- `lastAttemptDate` with `order: .reverse` for the most recent first. It starts as `.now`, not nil, otherwise the order is random
+- `Picker` with `CaseIterable` enum and `ForEach(allCases, id: \.self)`, `.pickerStyle(.segmented)`. The label is only shown in a Form. A `title` var for nice text
+- `$sortOption.animation(.default)` animates the change
+- `.searchable(text:)` adds the standard search field
+- predicate: no `lowercased()` inside, so make constants outside (`let lowercaseSearch = search.lowercased()`) and check both `contains(lowercase) || contains(capitalized)`
+

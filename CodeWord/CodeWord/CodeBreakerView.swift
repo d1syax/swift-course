@@ -113,7 +113,7 @@ struct CodeBreakerView: View {
     }
 }
 
-#Preview {
+#Preview(traits: .swiftData) {
     NavigationStack {
         CodeBreakerView(game: CodeBreaker(masterWord: "SWIFT"))
     }

@@ -6,14 +6,49 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct GameList: View {
+    // MARK: Data In
+    @Environment(\.modelContext) private var modelContext
+    
     // MARK: Data Shared with Me
     @Binding var selection: CodeBreaker?
+    // the database is the source of truth, this is read-only. Its sort and filter are set in init
+    @Query private var games: [CodeBreaker]
     
     // MARK: Data Owned by Me
-    @State private var games: [CodeBreaker] = []
     @State private var gameToEdit: CodeBreaker?
+    
+    enum SortOption: CaseIterable {
+        case name
+        case recent
+        
+        // UI text in one place (a good place for localization too)
+        var title: String {
+            switch self {
+            case .name: "Sort by Name"
+            case .recent: "Recent"
+            }
+        }
+    }
+    
+    // @Query can only be customized in init, that's why the picker and the search live in GameChooser
+    init(selection: Binding<CodeBreaker?>, sortBy sortOption: SortOption = .name, nameContains search: String = "") {
+        _selection = selection
+        // #Predicate can't call lowercased(), but it can use constants. SQL search is case-sensitive
+        let lowercaseSearch = search.lowercased()
+        let capitalizedSearch = search.capitalized
+        let predicate = #Predicate<CodeBreaker> { game in
+            search.isEmpty || game.name.contains(lowercaseSearch) || game.name.contains(capitalizedSearch)
+        }
+        switch sortOption {
+        case .name:
+            _games = Query(filter: predicate, sort: \CodeBreaker.name, order: .forward)
+        case .recent:
+            _games = Query(filter: predicate, sort: \CodeBreaker.lastAttemptDate, order: .reverse)
+        }
+    }
     
     // MARK: - Body
     
@@ -32,10 +67,9 @@ struct GameList: View {
                 }
             }
             .onDelete { offsets in
-                games.remove(atOffsets: offsets)
-            }
-            .onMove { offsets, destination in
-                games.move(fromOffsets: offsets, toOffset: destination)
+                for offset in offsets {
+                    modelContext.delete(games[offset])
+                }
             }
         }
         .onChange(of: games) {
@@ -73,11 +107,11 @@ struct GameList: View {
             // (and changing the pegs restarts the game for free)
             let copyOfGameToEdit = CodeBreaker(name: gameToEdit.name, pegChoices: gameToEdit.pegChoices, pegCount: gameToEdit.pegCount)
             GameEditor(game: copyOfGameToEdit) {
-                if let index = games.firstIndex(of: gameToEdit) {
-                    games[index] = copyOfGameToEdit
-                } else {
-                    games.insert(copyOfGameToEdit, at: 0)
+                // editing replaces the old game with the edited copy, a new game has no old one
+                if games.contains(gameToEdit) {
+                    modelContext.delete(gameToEdit)
                 }
+                modelContext.insert(copyOfGameToEdit)
             }
         }
     }
@@ -97,7 +131,7 @@ struct GameList: View {
     func deleteButton(for game: CodeBreaker) -> some View {
         Button("Delete", systemImage: "minus.circle", role: .destructive) {
             withAnimation {
-                games.removeAll { $0 == game }
+                modelContext.delete(game)
             }
         }
     }
@@ -109,17 +143,18 @@ struct GameList: View {
     }
     
     // onAppear can happen many times (on iPhone every time we come back), so only the first one adds
+    // games doesn't update right after insert (only on the next UI pass), so no selecting here
     func addSampleGames() {
-        if games.isEmpty {
-            games.append(CodeBreaker(name: "Mastermind", pegChoices: ["red", "blue", "green", "yellow"], pegCount: 4))
-            games.append(CodeBreaker(name: "Earth Tones", pegChoices: ["orange", "brown", "black", "yellow", "green"], pegCount: 5))
-            games.append(CodeBreaker(name: "Emoji", pegChoices: ["😀", "🥳", "😎", "🤪"], pegCount: 3))
-            selection = games.randomElement()
+        // fetchCount only counts in the database, it doesn't bring the games over
+        if let count = try? modelContext.fetchCount(FetchDescriptor<CodeBreaker>()), count == 0 {
+            modelContext.insert(CodeBreaker(name: "Mastermind", pegChoices: ["red", "blue", "green", "yellow"], pegCount: 4))
+            modelContext.insert(CodeBreaker(name: "Earth Tones", pegChoices: ["orange", "brown", "black", "yellow", "green"], pegCount: 5))
+            modelContext.insert(CodeBreaker(name: "Emoji", pegChoices: ["😀", "🥳", "😎", "🤪"], pegCount: 3))
         }
     }
 }
 
-#Preview {
+#Preview(traits: .swiftData) {
     @Previewable @State var selection: CodeBreaker?
     NavigationStack {
         GameList(selection: $selection)

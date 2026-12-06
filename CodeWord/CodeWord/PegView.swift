@@ -20,9 +20,11 @@ struct PegView: View {
             .fill(fillColor)
             .overlay { pegShape.stroke() }
             .overlay {
-                Text(peg)
-                    .font(.system(size: 120))
-                    .minimumScaleFactor(9/120)
+                if peg != Code.missingPeg {
+                    Text(peg)
+                        .font(.system(size: 120))
+                        .minimumScaleFactor(9/120)
+                }
             }
             .contentShape(pegShape)
             .aspectRatio(1, contentMode: .fit)

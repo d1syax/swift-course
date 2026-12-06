@@ -10,13 +10,26 @@ import SwiftUI
 struct GameChooser: View {
     // MARK: Data Owned by Me
     @State private var selection: CodeBreaker?
+    @State private var sortOption = GameList.SortOption.name
+    @State private var searchString = ""
     
     // MARK: - Body
     
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            GameList(selection: $selection)
-                .navigationTitle("Code Breaker")
+            VStack {
+                // $sortOption.animation(): the list changes with an animation
+                Picker("Sort By", selection: $sortOption.animation(.default)) {
+                    ForEach(GameList.SortOption.allCases, id: \.self) { option in
+                        Text(option.title)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal)
+                GameList(selection: $selection, sortBy: sortOption, nameContains: searchString)
+            }
+            .navigationTitle("Code Breaker")
+            .searchable(text: $searchString)
         } detail: {
             if let selection {
                 CodeBreakerView(game: selection)
@@ -30,6 +43,6 @@ struct GameChooser: View {
     }
 }
 
-#Preview {
+#Preview(traits: .swiftData) {
     GameChooser()
 }

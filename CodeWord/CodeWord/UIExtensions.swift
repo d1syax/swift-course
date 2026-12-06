@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 // MARK: Animation constants
 
@@ -39,4 +40,26 @@ extension Color {
     static func gray(_ brightness: CGFloat) -> Color {
         Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
+}
+
+// MARK: Preview with a database
+
+// a #Preview isn't a View, so it can't have .modelContainer(). A preview trait wraps it instead:
+// #Preview(traits: .swiftData) { ... }
+struct SwiftDataPreview: PreviewModifier {
+    static func makeSharedContext() async throws -> ModelContainer {
+        // in memory only: previews restart all the time, nothing should go to the disk
+        try ModelContainer(
+            for: CodeBreaker.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+    }
+    
+    func body(content: Content, context: ModelContainer) -> some View {
+        content.modelContainer(context)
+    }
+}
+
+extension PreviewTrait where T == Preview.ViewTraits {
+    @MainActor static var swiftData: Self = .modifier(SwiftDataPreview())
 }

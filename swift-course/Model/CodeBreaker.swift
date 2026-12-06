@@ -16,11 +16,18 @@ typealias Peg = String
     // cascade: deleting a game deletes its Codes from the Codes table
     @Relationship(deleteRule: .cascade) var masterCode: Code
     @Relationship(deleteRule: .cascade) var guess: Code
-    @Relationship(deleteRule: .cascade) var attempts: [Code] = []  // the most recent attempt is first
+    @Relationship(deleteRule: .cascade) var _attempts: [Code] = []
     var pegChoices: [Peg]
     @Transient var startTime: Date?  // nil while the timer is paused, never stored
     var endTime: Date?
     var elapsedTime: TimeInterval = 0  // time collected before the current start
+    var lastAttemptDate: Date? = Date.now  // for sorting games by recent
+    
+    // the most recent attempt is first. Sorted here, because the database doesn't keep the order
+    var attempts: [Code] {
+        get { _attempts.sorted { $0.timestamp > $1.timestamp } }
+        set { _attempts = newValue }
+    }
     
     init(name: String = "Code Breaker", pegChoices: [Peg] = ["red", "green", "blue", "yellow"], pegCount: Int = 4) {
         self.name = name
@@ -41,6 +48,7 @@ typealias Peg = String
     func startTimer() {
         if startTime == nil, !isOver {
             startTime = .now
+            elapsedTime += 0.00001  // @Transient startTime doesn't update the UI, so touch a var that does
         }
     }
     
@@ -68,6 +76,7 @@ typealias Peg = String
         // Code is a class now, `var attempt = guess` would be the same object, so make a real copy
         let attempt = Code(kind: .attempt(guess.match(against: masterCode)), pegs: guess.pegs)
         attempts.insert(attempt, at: 0)
+        lastAttemptDate = .now
         guess.reset()
         if isOver {
             endTime = .now

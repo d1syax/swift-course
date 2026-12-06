@@ -133,7 +133,7 @@ fileprivate struct Constants {
     static let pegChooserMaxHeight: CGFloat = 90
 }
 
-#Preview {
+#Preview(traits: .swiftData) {
     @Previewable @State var game = CodeBreaker(name: "Preview", pegChoices: ["red", "blue", "orange"])
     NavigationStack {
         CodeBreakerView(game: game)

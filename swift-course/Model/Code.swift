@@ -11,6 +11,7 @@ import SwiftData
     // SwiftData can't store an enum with associated data, so the real var is a String
     var _kind: String = Kind.unknown.description
     var pegs: [Peg]
+    var timestamp = Date.now  // arrays of @Model come back unordered, so the game sorts attempts by this
     
     // the rest of the code still sees a Kind
     var kind: Kind {

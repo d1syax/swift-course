@@ -23,12 +23,13 @@ struct GameSummary: View {
         }
     }
     
+    // a new game has no attempts: its (faded) guess shows the empty pegs
     var lastAttempt: Code {
-        game.attempts.last ?? Code(kind: .unknown, pegCount: game.pegCount)
+        game.attempts.last ?? game.guess
     }
 }
 
-#Preview {
+#Preview(traits: .swiftData) {
     List {
         GameSummary(game: CodeBreaker(masterWord: "SWIFT"))
     }
