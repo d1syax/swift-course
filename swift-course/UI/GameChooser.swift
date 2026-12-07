@@ -27,6 +27,7 @@ struct GameChooser: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal)
                 GameList(selection: $selection, sortBy: sortOption, nameContains: searchString)
+                    .animation(.easeOut, value: searchString)
             }
             .navigationTitle("Code Breaker")
             .searchable(text: $searchString)

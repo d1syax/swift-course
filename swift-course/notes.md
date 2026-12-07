@@ -647,3 +647,24 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - `Picker` + `CaseIterable` enum + `ForEach(allCases, id: \.self)`, `.pickerStyle(.segmented)`, a `title` var for nice text, `$sortOption.animation(.default)`
 - `lastAttemptDate` with `order: .reverse`, starts as `.now` (nil gives random order)
 - predicate has no `lowercased()`, so make constants outside and check `contains(lowercase) || contains(capitalized)`
+
+# Lesson 15
+
+## Small demo changes
+
+- searching animates too: `.animation(.easeOut, value: search)` on the list
+- new sort option `completed`: a new `case` and the compiler shows every `switch` to fix. The predicate adds `!completedOnly || game.isOver`
+- the predicate crashed because `isOver` was computed, and SQL can't see computed vars. So `isOver` is stored and set in `attemptGuess` and `restart`. In a predicate use the stored `_attempts`, not the computed `attempts` (the console says it)
+- `elapsedTime` was old in the database. `ElapsedTimeTracker` listens with `.onReceive(NotificationCenter.default.publisher(for: ModelContext.willSave, object: modelContext))` and calls `game.updateElapsedTime()`
+
+## Multithreading (concepts)
+
+- the UI must never freeze, so slow work (network, heavy CPU) goes to another thread. Swift makes the threads, I only mark what is safe
+- problem: data races (two threads change one Array)
+- **actor**: like a class (reference type, no inheritance), but only one func/var runs at a time, and a func runs to the end or to a suspension point. My `@Observable` Model is not on an actor, so it's not thread safe
+- the whole UI runs on `@MainActor`. `@MainActor` on a var, func or class puts it there too. It's the cheap protection for a Model that loads from the network (`Words`)
+- `async` marks a func that may suspend, the call needs `await` (like `throws` and `try`). Other code in the actor runs meanwhile, so after an `await` the world may have changed
+- `await` works only in an async context: an `async` func or a `Task { }` (returns at once, runs the closure later, can be cancelled). `.task { }` lives while the View is on screen, `.refreshable { }` is pull to refresh
+- `Sendable`: what can cross actor boundaries. Structs of value types yes, actors always, classes mostly no
+- Build Settings -> Strict Concurrency Checking: Complete shows unsafe places
+- in `Words`: `@MainActor` on the class and the slow loading in a private `async` func. `@Entry` can't have a main actor default, so a `WordsKey`

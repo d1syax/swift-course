@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct CodeBreakerView: View {
     // MARK: Data Shared with Me
@@ -101,10 +102,16 @@ extension View {
 // the timer runs only while the game is on screen and the app is active
 struct ElapsedTimeTracker: ViewModifier {
     // MARK: Data In
+    @Environment(\.modelContext) var modelContext
     @Environment(\.scenePhase) var scenePhase
     
     // MARK: Data Shared with Me
     let game: CodeBreaker
+    
+    // publishes every time the database is about to save
+    var modelContextWillSavePublisher: NotificationCenter.Publisher {
+        NotificationCenter.default.publisher(for: ModelContext.willSave, object: modelContext)
+    }
     
     func body(content: Content) -> some View {
         content
@@ -125,6 +132,9 @@ struct ElapsedTimeTracker: ViewModifier {
                 case .background: game.pauseTimer()
                 default: break  // .inactive is only a transition
                 }
+            }
+            .onReceive(modelContextWillSavePublisher) { _ in
+                game.updateElapsedTime()
             }
     }
 }

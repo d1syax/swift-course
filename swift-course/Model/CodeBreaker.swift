@@ -22,6 +22,8 @@ typealias Peg = String
     var endTime: Date?
     var elapsedTime: TimeInterval = 0  // time collected before the current start
     var lastAttemptDate: Date? = Date.now  // for sorting games by recent
+    // stored, not computed: a #Predicate runs in the database, which can't see computed vars
+    var isOver = false
     
     // the most recent attempt is first. Sorted here, because the database doesn't keep the order
     var attempts: [Code] {
@@ -41,15 +43,17 @@ typealias Peg = String
         masterCode.pegs.count
     }
     
-    var isOver: Bool {
-        attempts.first?.pegs == masterCode.pegs
-    }
-    
     func startTimer() {
         if startTime == nil, !isOver {
             startTime = .now
             elapsedTime += 0.00001  // @Transient startTime doesn't update the UI, so touch a var that does
         }
+    }
+    
+    // called right before the database saves, so the stored elapsedTime is up to date
+    func updateElapsedTime() {
+        pauseTimer()
+        startTimer()
     }
     
     func pauseTimer() {
@@ -67,6 +71,7 @@ typealias Peg = String
         startTime = .now
         endTime = nil
         elapsedTime = 0
+        isOver = false
     }
     
     func attemptGuess() {
@@ -78,7 +83,8 @@ typealias Peg = String
         attempts.insert(attempt, at: 0)
         lastAttemptDate = .now
         guess.reset()
-        if isOver {
+        if attempts.first?.pegs == masterCode.pegs {
+            isOver = true
             endTime = .now
             masterCode.kind = .master(isHidden: false)
             pauseTimer()

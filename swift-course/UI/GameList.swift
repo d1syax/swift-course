@@ -23,12 +23,14 @@ struct GameList: View {
     enum SortOption: CaseIterable {
         case name
         case recent
+        case completed
         
         // UI text in one place (a good place for localization too)
         var title: String {
             switch self {
             case .name: "Sort by Name"
             case .recent: "Recent"
+            case .completed: "Completed"
             }
         }
     }
@@ -39,13 +41,15 @@ struct GameList: View {
         // #Predicate can't call lowercased(), but it can use constants. SQL search is case-sensitive
         let lowercaseSearch = search.lowercased()
         let capitalizedSearch = search.capitalized
+        let completedOnly = sortOption == .completed
         let predicate = #Predicate<CodeBreaker> { game in
-            search.isEmpty || game.name.contains(lowercaseSearch) || game.name.contains(capitalizedSearch)
+            (!completedOnly || game.isOver)
+            && (search.isEmpty || game.name.contains(lowercaseSearch) || game.name.contains(capitalizedSearch))
         }
         switch sortOption {
         case .name:
             _games = Query(filter: predicate, sort: \CodeBreaker.name, order: .forward)
-        case .recent:
+        case .recent, .completed:  // completed games are sorted like recent ones
             _games = Query(filter: predicate, sort: \CodeBreaker.lastAttemptDate, order: .reverse)
         }
     }
