@@ -9,15 +9,13 @@ import SwiftData
 // MARK: Animation constants
 
 extension Animation {
-    static let codeBreaker = Animation.default
+    static let codeBreaker = Animation.bouncy
     static let guess = codeBreaker
     static let restart = codeBreaker
     static let selection = codeBreaker
 }
 
 extension AnyTransition {
-    static let pegChooser = AnyTransition.offset(x: 0, y: 200)
-    
     static func attempt(_ isOver: Bool) -> AnyTransition {
         AnyTransition.asymmetric(
             insertion: isOver ? .opacity : .move(edge: .top),
@@ -44,6 +42,8 @@ extension Color {
         case "yellow": self = .yellow
         case "brown": self = .brown
         case "orange": self = .orange
+        case "indigo": self = .indigo
+        case "cyan": self = .cyan
         case "black": self = .black
         case "clear": self = .clear
         default: return nil
@@ -53,6 +53,28 @@ extension Color {
     static func gray(_ brightness: CGFloat) -> Color {
         Color(hue: 148/360, saturation: 0, brightness: brightness)
     }
+}
+
+// MARK: Shapes
+
+// a Shape only draws a path inside the rect it is given
+struct Diamond: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+#Preview("Diamond") {
+    Diamond()
+        .fill(.orange)
+        .aspectRatio(1, contentMode: .fit)
+        .padding()
 }
 
 // MARK: Preview with a database

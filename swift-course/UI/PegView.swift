@@ -10,7 +10,7 @@ struct PegView: View {
     let peg: Peg
     
     // MARK: - Body
-    let pegShape = RoundedRectangle(cornerRadius: 10)
+    let pegShape = Diamond()  // was RoundedRectangle(cornerRadius: 10)
     
     var body: some View {
         pegShape

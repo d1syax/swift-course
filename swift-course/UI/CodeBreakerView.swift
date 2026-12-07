@@ -9,6 +9,10 @@ import SwiftUI
 import SwiftData
 
 struct CodeBreakerView: View {
+    // MARK: Data In
+    @Environment(\.sceneFrame) var sceneFrame
+    @Environment(\.modelContext) private var modelContext
+    
     // MARK: Data Shared with Me
     let game: CodeBreaker
     
@@ -40,16 +44,26 @@ struct CodeBreakerView: View {
                     .transition(.attempt(game.isOver))
                 }
             }
-            if !game.isOver {
-                PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
-                    .transition(.pegChooser)
-                    .frame(maxHeight: Constants.pegChooserMaxHeight)
+            // GeometryReader is flexible in both directions, so aspectRatio and maxHeight keep it small.
+            // It stays on screen, only the chooser inside comes and goes, and slides down to the bottom of the scene
+            GeometryReader { geometry in
+                if !game.isOver {
+                    let offset = sceneFrame.maxY - geometry.frame(in: .global).minY
+                    PegChooser(choices: game.pegChoices, onChoose: changePegAtSelection)
+                        .transition(.offset(x: 0, y: offset))
+                }
             }
+            .aspectRatio(CGFloat(game.pegChoices.count), contentMode: .fit)
+            .frame(maxHeight: Constants.pegChooserMaxHeight)
         }
+        .highPriorityGesture(pegChoosingDial)  // the whole screen is the dial. High priority beats the system gestures of iOS 26
         .trackElapsedTime(in: game)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Restart", systemImage: "arrow.circle.path", action: restart)
+            }
+            ToolbarItem {
+                Button("Save", systemImage: "square.and.arrow.down", action: save)
             }
             ToolbarItem {
                 ElapsedTime(startTime: game.startTime, endTime: game.endTime, elapsedTime: game.elapsedTime)
@@ -65,11 +79,35 @@ struct CodeBreakerView: View {
         selection = (selection + 1) % game.pegCount
     }
     
+    // two fingers turn a dial: every 45 degrees is the next peg for the selected place
+    var pegChoosingDial: some Gesture {
+        RotateGesture()
+            .onChanged { value in
+                guard !game.isOver, !game.pegChoices.isEmpty else { return }
+                let pegChoiceIndex = Int(abs(value.rotation.degrees) / 45) % game.pegChoices.count
+                game.setGuessPeg(game.pegChoices[pegChoiceIndex], at: selection)
+            }
+    }
+    
+    // writes the game as JSON into the app's Documents folder
+    func save() {
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(game)
+            try data.write(to: URL.documentsDirectory.appending(path: "\(game.name).json"))
+        } catch {
+            print("could not save the game: \(error)")
+        }
+    }
+    
     func guess() {
         withAnimation(.guess) {
             let attemptCount = game.attempts.count
             game.attemptGuess()
             selection = 0
+            // @Query lists (attempts count, Completed) refresh when the database saves, and autosave is slow
+            try? modelContext.save()
             // hide the markers of the new attempt until it has landed
             hidesMostRecentMarkers = game.attempts.count > attemptCount
         } completion: {

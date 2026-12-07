@@ -1,0 +1,17 @@
+{
+  "name": "Mastermind",
+  "pegChoices": [
+    "red",
+    "blue",
+    "green",
+    "yellow"
+  ],
+  "masterCode": {
+    "pegs": [
+      "red",
+      "blue",
+      "green",
+      "yellow"
+    ]
+  }
+}

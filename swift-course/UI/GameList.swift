@@ -19,6 +19,24 @@ struct GameList: View {
     
     // MARK: Data Owned by Me
     @State private var gameToEdit: CodeBreaker?
+    // pinch: staticSummarySize is the size after the last pinch, the magnification is the pinch in progress
+    @State private var staticSummarySize: GameSummary.Size = .large
+    @State private var dynamicSummarySizeMagnification: CGFloat = 1.0
+    
+    var summarySize: GameSummary.Size {
+        staticSummarySize * dynamicSummarySizeMagnification
+    }
+    
+    var summarySizeMagnifier: some Gesture {
+        MagnifyGesture()
+            .onChanged { value in
+                dynamicSummarySizeMagnification = value.magnification
+            }
+            .onEnded { value in
+                staticSummarySize = staticSummarySize * value.magnification
+                dynamicSummarySizeMagnification = 1.0
+            }
+    }
     
     enum SortOption: CaseIterable {
         case name
@@ -60,7 +78,7 @@ struct GameList: View {
         List(selection: $selection) {
             ForEach(games) { game in
                 NavigationLink(value: game) {
-                    GameSummary(game: game)
+                    GameSummary(game: game, size: summarySize)
                 }
                 .contextMenu {
                     editButton(for: game) // editing a game
@@ -80,12 +98,13 @@ struct GameList: View {
             clearSelectionIfDeleted()
         }
         .listStyle(.plain)
+        .highPriorityGesture(summarySizeMagnifier)  // beats the system gestures of iOS 26
         .toolbar {
             addButton
             EditButton() // editing the List of games
         }
-        .onAppear {
-            addSampleGames()
+        .task {
+            await addSampleGames()
         }
     }
     
@@ -146,14 +165,33 @@ struct GameList: View {
         }
     }
     
-    // onAppear can happen many times (on iPhone every time we come back), so only the first one adds
+    // the sample games are JSON files in the app bundle. Only the first launch adds them
     // games doesn't update right after insert (only on the next UI pass), so no selecting here
-    func addSampleGames() {
+    func addSampleGames() async {
         // fetchCount only counts in the database, it doesn't bring the games over
-        if let count = try? modelContext.fetchCount(FetchDescriptor<CodeBreaker>()), count == 0 {
-            modelContext.insert(CodeBreaker(name: "Mastermind", pegChoices: ["red", "blue", "green", "yellow"], pegCount: 4))
-            modelContext.insert(CodeBreaker(name: "Earth Tones", pegChoices: ["orange", "brown", "black", "yellow", "green"], pegCount: 5))
-            modelContext.insert(CodeBreaker(name: "Emoji", pegChoices: ["😀", "🥳", "😎", "🤪"], pegCount: 3))
+        guard let count = try? modelContext.fetchCount(FetchDescriptor<CodeBreaker>()), count == 0 else { return }
+        let paths = Bundle.main.paths(forResourcesOfType: "json", inDirectory: nil).sorted()
+        for path in paths {
+            // URLSession reads a file URL like a web URL, so the same code would load games from the internet
+            if let (data, _) = try? await URLSession.shared.data(from: URL(fileURLWithPath: path)),
+               let game = try? JSONDecoder().decode(CodeBreaker.self, from: data) {
+                // the file only says how long the code is, the code itself is new every time
+                game.masterCode.randomize(from: game.pegChoices)
+                modelContext.insert(game)
+            }
+        }
+    }
+}
+
+// a pinch changes the size by one step (or two when it is big)
+extension GameSummary.Size {
+    static func * (lhs: Self, rhs: CGFloat) -> Self {
+        switch rhs {
+        case 2.0...: lhs.larger.larger
+        case 1.5...: lhs.larger
+        case ...0.35: lhs.smaller.smaller
+        case ...0.5: lhs.smaller
+        default: lhs
         }
     }
 }

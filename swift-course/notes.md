@@ -345,9 +345,6 @@ let foundCount = matches.count { $0 != .nomatch }
 
 
 # Lesson 06
-
-Only demos, all about data flow.
-
 ## Refactoring
 
 - Refactor → Extract Selection to File moves a struct into its own file (did it for `Code`)
@@ -668,3 +665,24 @@ Animations were slowed down to 3 seconds to tune them, then back to default.
 - `Sendable`: what can cross actor boundaries. Structs of value types yes, actors always, classes mostly no
 - Build Settings -> Strict Concurrency Checking: Complete shows unsafe places
 - in `Words`: `@MainActor` on the class and the slow loading in a private `async` func. `@Entry` can't have a main actor default, so a `WordsKey`
+
+# Lesson 16
+
+## Shapes and GeometryReader
+
+- custom `Shape` = a struct with `path(in rect: CGRect) -> Path`: `move(to:)`, `addLine(to:)`, `closeSubpath()`. My `Diamond` connects the middle points of the 4 sides. `.contentShape(shape)` makes it the tap area
+- `GeometryReader` gives a `GeometryProxy` (`size`, `frame(in: .global)`). It takes all the space, so `.aspectRatio` and `.frame(maxHeight:)` shrink it
+- the peg chooser slid off with a magic `offset(y: 200)`. Now a `GeometryReader` around the app puts the scene frame in the environment (`@Entry var sceneFrame`), and the chooser slides `sceneFrame.maxY - geometry.frame(in: .global).minY`. The `if` must be inside the `GeometryReader`, so the reader stays and only the chooser has the transition
+
+## Gestures
+
+- `RotateGesture` (`value.rotation`), `MagnifyGesture` (`value.magnification`). `.highPriorityGesture` wins over the gestures of Views inside (and the system ones in iOS 26)
+- pinch = two states: `@State` size after the last pinch + `@State` pinch in progress (set in `onChanged`, reset in `onEnded`). The shown size combines both
+- `*` for the `Size` enum is just a static func. `AnyLayout(HStackLayout())` or `VStackLayout` lets the same Views switch layouts and animate it
+
+## Persistence
+
+- `Codable` needs `CodingKeys`, `encode(to:)` and `convenience init(from:)` by hand for `@Model`. The class must be `final` with an `init()`, and `Code` gets a `game` back pointer (`inverse:`). What isn't in `CodingKeys` isn't saved (`startTime`)
+- `JSONEncoder().encode(game)`, `JSONDecoder().decode(CodeBreaker.self, from: data)`
+- `URL.documentsDirectory` = the app's Documents folder. Files in the app are in `Bundle.main.paths(forResourcesOfType:inDirectory:)`. Sample games are JSON files loaded with `await URLSession.shared.data(from:)` (file or web URL, same code) in `.task`
+- other storage: `UserDefaults` (small settings), `FileManager`, SwiftData

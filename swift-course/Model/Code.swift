@@ -7,16 +7,22 @@ import Foundation
 import SwiftData
 
 // a class, so @Model can put it in its own table
-@Model class Code {
+@Model final class Code {  // final: Codable's init(from:) needs it
     // SwiftData can't store an enum with associated data, so the real var is a String
     var _kind: String = Kind.unknown.description
     var pegs: [Peg]
     var timestamp = Date.now  // arrays of @Model come back unordered, so the game sorts attempts by this
+    var game: CodeBreaker?  // the other end of CodeBreaker._attempts
     
     // the rest of the code still sees a Kind
     var kind: Kind {
         get { Kind(_kind) }
         set { _kind = newValue.description }
+    }
+    
+    // Codable needs an init with no arguments to start from
+    init() {
+        pegs = []
     }
     
     // pegs first: self.kind is computed, all stored vars must be set before using it
@@ -135,5 +141,32 @@ enum Kind: Equatable, CustomStringConvertible {
             return
         }
         self = .unknown
+    }
+}
+
+// MARK: Codable
+
+// @Model can't make Codable by itself, so it is written by hand (and only what I want in the JSON)
+extension Code: Codable {
+    enum CodingKeys: CodingKey {
+        case kind, pegs, timestamp
+    }
+    
+    convenience init(from decoder: Decoder) throws {
+        self.init()
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        // in a JSON file only the pegs are a must
+        pegs = try container.decode([Peg].self, forKey: .pegs)
+        if let kindString = try container.decodeIfPresent(String.self, forKey: .kind) {
+            kind = Kind(kindString)
+        }
+        timestamp = try container.decodeIfPresent(Date.self, forKey: .timestamp) ?? .now
+    }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(_kind, forKey: .kind)
+        try container.encode(pegs, forKey: .pegs)
+        try container.encode(timestamp, forKey: .timestamp)
     }
 }

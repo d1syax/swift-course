@@ -12,8 +12,18 @@ import SwiftData
 struct CodeBreakerApp: App {
     var body: some Scene {
         WindowGroup {
-            GameChooser()
-                .modelContainer(for: CodeBreaker.self)
+            // the GeometryReader tells everybody where the whole scene is (see sceneFrame)
+            GeometryReader { geometry in
+                GameChooser()
+                    .environment(\.sceneFrame, geometry.frame(in: .global))
+            }
+            .ignoresSafeArea(edges: .all)
+            .modelContainer(for: CodeBreaker.self)
         }
     }
+}
+
+extension EnvironmentValues {
+    // @Entry makes the key and the var in one go. The default is only for previews
+    @Entry var sceneFrame: CGRect = CGRect(x: 0, y: 0, width: 400, height: 900)
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Earth Tones",
+  "pegChoices": [
+    "orange",
+    "brown",
+    "black",
+    "yellow",
+    "green"
+  ],
+  "masterCode": {
+    "pegs": [
+      "orange",
+      "brown",
+      "black",
+      "yellow",
+      "green"
+    ]
+  }
+}

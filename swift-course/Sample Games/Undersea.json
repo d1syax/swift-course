@@ -1,0 +1,16 @@
+{
+  "name": "Undersea",
+  "pegChoices": [
+    "blue",
+    "indigo",
+    "cyan"
+  ],
+  "masterCode": {
+    "pegs": [
+      "blue",
+      "cyan",
+      "indigo",
+      "blue"
+    ]
+  }
+}
