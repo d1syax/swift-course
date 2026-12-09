@@ -15,10 +15,8 @@ extension Animation {
 }
 
 extension AnyTransition {
-    // the keyboard slides off the bottom of the screen (the safe area would stop .move(edge: .bottom))
     static let keyboard = AnyTransition.offset(x: 0, y: 300)
     
-    // attempts come down from the guess
     static func attempt(_ isOver: Bool) -> AnyTransition {
         AnyTransition.asymmetric(
             insertion: isOver ? .opacity : .move(edge: .top),
@@ -44,11 +42,8 @@ extension Color {
 
 // MARK: Preview with a database
 
-// a #Preview isn't a View, so it can't have .modelContainer(). A preview trait wraps it instead:
-// #Preview(traits: .swiftData) { ... }
 struct SwiftDataPreview: PreviewModifier {
     static func makeSharedContext() async throws -> ModelContainer {
-        // in memory only: previews restart all the time, nothing should go to the disk
         try ModelContainer(
             for: CodeBreaker.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)

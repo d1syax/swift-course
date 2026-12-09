@@ -9,26 +9,20 @@ import Foundation
 import SwiftData
 
 @Model class Code {
-    // SwiftData can't store an enum with associated data, so the real var is a String
     var _kind: String = Kind.unknown.description
-    // the pegs are letters of a word, stored as one String so the database can search it
     var word: String
-    // arrays of @Model come back unordered, so the game sorts its attempts by this
     var timestamp = Date.now
     
-    // the rest of the code still sees a Kind
     var kind: Kind {
         get { Kind(_kind) }
         set { _kind = newValue.description }
     }
     
-    // the rest of the code still sees an array of pegs
     var pegs: [Peg] {
         get { word.map { String($0) } }
         set { word = newValue.joined() }
     }
     
-    // word first: self.kind is computed, all stored vars must be set before using it
     init(kind: Kind, word: String) {
         self.word = word
         self.kind = kind
@@ -38,7 +32,6 @@ import SwiftData
         self.init(kind: kind, word: String(repeating: Code.missingPeg, count: pegCount))
     }
     
-    // not "": a word of missing pegs must still have its length
     static let missingPeg: Peg = "_"
     
     var isHidden: Bool {
@@ -82,7 +75,6 @@ import SwiftData
     }
 }
 
-// Kind to and from a String (from ChatGPT, as in lecture)
 enum Kind: Equatable, CustomStringConvertible {
     case master(isHidden: Bool)
     case guess
@@ -103,7 +95,6 @@ enum Kind: Equatable, CustomStringConvertible {
         }
     }
     
-    // not failable: anything unreadable is .unknown
     init(_ string: String) {
         if string == "guess" {
             self = .guess

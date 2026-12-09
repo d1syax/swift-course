@@ -13,7 +13,6 @@ struct GameSummary: View {
     
     var body: some View {
         VStack(alignment: .leading) {
-            // the last attempt looks like it did in the game, a new game shows faded empty pegs
             HStack {
                 CodeView(code: lastAttempt, selection: .constant(-1))
             }
@@ -23,7 +22,6 @@ struct GameSummary: View {
         }
     }
     
-    // a new game has no attempts: its (faded) guess shows the empty pegs
     var lastAttempt: Code {
         game.attempts.last ?? game.guess
     }

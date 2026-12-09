@@ -15,7 +15,6 @@ struct SettingsView: View {
     // MARK: - Body
     
     var body: some View {
-        // NavigationStack only for the title and the toolbar
         NavigationStack {
             Form {
                 Section("Match colors") {

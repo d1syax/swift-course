@@ -35,7 +35,6 @@ struct GameSummary: View {
     // MARK: - Body
     
     var body: some View {
-        // AnyLayout lets the same views switch layouts (and animate it)
         let layout = size == .compact ? AnyLayout(HStackLayout()) : AnyLayout(VStackLayout(alignment: .leading))
         layout {
             Text(game.name).font(size == .compact ? .body : .title)

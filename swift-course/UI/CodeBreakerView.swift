@@ -44,8 +44,6 @@ struct CodeBreakerView: View {
                     .transition(.attempt(game.isOver))
                 }
             }
-            // GeometryReader is flexible in both directions, so aspectRatio and maxHeight keep it small.
-            // It stays on screen, only the chooser inside comes and goes, and slides down to the bottom of the scene
             GeometryReader { geometry in
                 if !game.isOver {
                     let offset = sceneFrame.maxY - geometry.frame(in: .global).minY
@@ -56,7 +54,7 @@ struct CodeBreakerView: View {
             .aspectRatio(CGFloat(game.pegChoices.count), contentMode: .fit)
             .frame(maxHeight: Constants.pegChooserMaxHeight)
         }
-        .highPriorityGesture(pegChoosingDial)  // the whole screen is the dial. High priority beats the system gestures of iOS 26
+        .highPriorityGesture(pegChoosingDial)
         .trackElapsedTime(in: game)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -79,7 +77,6 @@ struct CodeBreakerView: View {
         selection = (selection + 1) % game.pegCount
     }
     
-    // two fingers turn a dial: every 45 degrees is the next peg for the selected place
     var pegChoosingDial: some Gesture {
         RotateGesture()
             .onChanged { value in
@@ -89,7 +86,6 @@ struct CodeBreakerView: View {
             }
     }
     
-    // writes the game as JSON into the app's Documents folder
     func save() {
         do {
             let encoder = JSONEncoder()
@@ -106,9 +102,7 @@ struct CodeBreakerView: View {
             let attemptCount = game.attempts.count
             game.attemptGuess()
             selection = 0
-            // @Query lists (attempts count, Completed) refresh when the database saves, and autosave is slow
             try? modelContext.save()
-            // hide the markers of the new attempt until it has landed
             hidesMostRecentMarkers = game.attempts.count > attemptCount
         } completion: {
             withAnimation(.guess) {
@@ -119,7 +113,6 @@ struct CodeBreakerView: View {
     
     func restart() {
         withAnimation(.restart) {
-            // the guess only has to fade in when the game was won (it was gone)
             restarting = game.isOver
             game.restart()
             selection = 0
@@ -137,7 +130,6 @@ extension View {
     }
 }
 
-// the timer runs only while the game is on screen and the app is active
 struct ElapsedTimeTracker: ViewModifier {
     // MARK: Data In
     @Environment(\.modelContext) var modelContext
@@ -146,7 +138,6 @@ struct ElapsedTimeTracker: ViewModifier {
     // MARK: Data Shared with Me
     let game: CodeBreaker
     
-    // publishes every time the database is about to save
     var modelContextWillSavePublisher: NotificationCenter.Publisher {
         NotificationCenter.default.publisher(for: ModelContext.willSave, object: modelContext)
     }
@@ -159,7 +150,6 @@ struct ElapsedTimeTracker: ViewModifier {
             .onDisappear {
                 game.pauseTimer()
             }
-            // on iPad the same View stays, only the game changes
             .onChange(of: game) { oldGame, newGame in
                 oldGame.pauseTimer()
                 newGame.startTimer()
@@ -168,7 +158,7 @@ struct ElapsedTimeTracker: ViewModifier {
                 switch scenePhase {
                 case .active: game.startTimer()
                 case .background: game.pauseTimer()
-                default: break  // .inactive is only a transition
+                default: break
                 }
             }
             .onReceive(modelContextWillSavePublisher) { _ in

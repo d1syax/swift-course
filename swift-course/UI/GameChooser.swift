@@ -18,7 +18,6 @@ struct GameChooser: View {
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             VStack {
-                // $sortOption.animation(): the list changes with an animation
                 Picker("Sort By", selection: $sortOption.animation(.default)) {
                     ForEach(GameList.SortOption.allCases, id: \.self) { option in
                         Text(option.title)

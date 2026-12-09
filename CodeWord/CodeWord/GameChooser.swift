@@ -14,7 +14,6 @@ struct GameChooser: View {
     // MARK: - Body
     
     var body: some View {
-        // on iPhone this is a stack, on iPad and Mac the list and the game are side by side
         NavigationSplitView(columnVisibility: .constant(.all)) {
             VStack {
                 Picker("Show", selection: $filter.animation(.default)) {

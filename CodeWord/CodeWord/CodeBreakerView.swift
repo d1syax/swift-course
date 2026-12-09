@@ -55,9 +55,8 @@ struct CodeBreakerView: View {
         }
     }
     
-    // the words may have been loaded after the game was created
     func refreshMasterWord() {
-        if game.attempts.isEmpty { // don't disrupt a game in progress
+        if game.attempts.isEmpty {
             game.masterCode.word = words.randomWord(length: game.pegCount)
         }
     }
@@ -66,7 +65,6 @@ struct CodeBreakerView: View {
         game.guess.pegs.allSatisfy { $0 != Code.missingPeg }
     }
     
-    // why the Guess button is disabled, only for a fully typed guess
     var guessProblem: String? {
         guard isGuessFilled else { return nil }
         if game.attempts.contains(where: { $0.pegs == game.guess.pegs }) {

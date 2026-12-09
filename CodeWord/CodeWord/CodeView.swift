@@ -24,8 +24,6 @@ struct CodeView: View {
             PegView(peg: code.pegs[index], match: code.matches?[index])
                 .padding(Selection.border)
                 .background {
-                    // selection background
-                    // Group is the always-on-screen container that the animation needs
                     Group {
                         if selection == index, code.kind == .guess {
                             Selection.shape
@@ -36,7 +34,6 @@ struct CodeView: View {
                     .animation(.selection, value: selection)
                 }
                 .overlay {
-                    // hidden code obscuring, never animated while hidden
                     Selection.shape
                         .foregroundStyle(code.isHidden ? Color.gray : .clear)
                         .transaction { transaction in
@@ -60,7 +57,3 @@ struct CodeView: View {
         static let shape = RoundedRectangle(cornerRadius: cornerRadius)
     }
 }
-
-//#Preview {
-//    CodeView()
-//}

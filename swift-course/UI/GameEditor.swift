@@ -12,7 +12,6 @@ struct GameEditor: View {
     @Environment(\.dismiss) var dismiss
     
     // MARK: Data Shared with Me
-    // @Bindable only allows $game.name, it is not @Binding
     @Bindable var game: CodeBreaker
     
     // MARK: Action Function
@@ -24,7 +23,6 @@ struct GameEditor: View {
     // MARK: - Body
     
     var body: some View {
-        // NavigationStack only for the toolbar, the sheet doesn't navigate
         NavigationStack {
             Form {
                 Section("Name") {
@@ -67,7 +65,6 @@ struct GameEditor: View {
     }
 }
 
-// UI code on top of the Model
 extension CodeBreaker {
     var isValid: Bool {
         !name.isEmpty && Set(pegChoices).count >= 2

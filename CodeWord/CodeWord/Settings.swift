@@ -5,7 +5,6 @@
 
 import SwiftUI
 
-// UI settings shared by all Views, like Words (they are not part of the Model)
 extension EnvironmentValues {
     @Entry var settings = Settings.shared
 }

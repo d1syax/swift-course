@@ -16,7 +16,6 @@ struct PegChoicesChooser: View {
     var body: some View {
         List {
             ForEach(pegChoices.indices, id: \.self) { index in
-                // pegs are Strings (a color name or an emoji), so a TextField instead of a ColorPicker
                 HStack {
                     button("", systemImage: "minus.circle", color: .red) {
                         pegChoices.remove(at: index)

@@ -14,7 +14,6 @@ struct GameList: View {
     
     // MARK: Data Shared with Me
     @Binding var selection: CodeBreaker?
-    // the database is the source of truth: read-only, filtered and sorted in init
     @Query private var games: [CodeBreaker]
     
     // MARK: Data Owned by Me
@@ -34,11 +33,8 @@ struct GameList: View {
         }
     }
     
-    // @Query can only be customized in init, that's why the filter picker and the search field live in GameChooser
     init(selection: Binding<CodeBreaker?>, filter: Filter = .all, wordContains search: String = "") {
         _selection = selection
-        // pegs are stored in capitals and SQL search is case-sensitive.
-        // #Predicate can't call uppercased(), but it can use constants
         let word = search.uppercased()
         let showCompleted = filter != .inProgress
         let showInProgress = filter != .completed
@@ -48,7 +44,6 @@ struct GameList: View {
                 || game.masterCode.word.contains(word)
                 || game._attempts.contains { attempt in attempt.word.contains(word) })
         }
-        // the game with the most recent attempt (or the newest game) first
         _games = Query(filter: predicate, sort: \CodeBreaker.lastActivity, order: .reverse)
     }
     

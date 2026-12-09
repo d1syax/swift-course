@@ -13,7 +13,6 @@ struct ElapsedTime: View {
     let endTime: Date?
     let elapsedTime: TimeInterval
     
-    // start earlier by the time that was already collected
     var format: SystemFormatStyle.DateOffset {
         .offset(to: startTime! - elapsedTime, allowedFields: [.minute, .second])
     }
@@ -25,7 +24,6 @@ struct ElapsedTime: View {
             if let endTime {
                 Text(endTime, format: format)
             } else {
-                // Date.now would be evaluated once, this data source keeps ticking
                 Text(TimeDataSource<Date>.currentDate, format: format)
             }
         } else {

@@ -35,8 +35,6 @@ struct CodeView<AncillaryView>: View where AncillaryView: View {
                 PegView(peg: code.pegs[index])
                     .padding(Selection.border)
                     .background {
-                        // selection background
-                        // Group is the always-on-screen container that the animation needs
                         Group {
                             if selection == index, code.kind == .guess {
                                 Selection.shape
@@ -47,7 +45,6 @@ struct CodeView<AncillaryView>: View where AncillaryView: View {
                         .animation(.selection, value: selection)
                     }
                     .overlay {
-                        // hidden code obscuring, never animated while hidden
                         Selection.shape
                             .foregroundStyle(code.isHidden ? Color.gray : .clear)
                             .transaction { transaction in
@@ -73,7 +70,6 @@ struct CodeView<AncillaryView>: View where AncillaryView: View {
 }
 
 // MARK: Constants
-// not nested in CodeView, because static stored properties are not allowed in generic types
 fileprivate struct Selection {
     static let border: CGFloat = 5
     static let cornerRadius: CGFloat = 10

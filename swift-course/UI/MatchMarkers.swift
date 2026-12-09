@@ -1,12 +1,5 @@
 // xcode: set sdk=iOS
 
-//
-//  MatchMarkers.swift
-//  swift-course
-//
-//  Created by mac on 23.11.2026.
-//
-
 import SwiftUI
 
 struct MatchMarkers: View {

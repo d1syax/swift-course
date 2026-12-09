@@ -10,28 +10,23 @@ import SwiftData
 
 typealias Peg = String
 
-// @Model is already @Observable, it is also Identifiable, Hashable and Equatable for free
 @Model final class CodeBreaker {
     var name: String
-    // cascade: deleting a game deletes its Codes from the Codes table
     @Relationship(deleteRule: .cascade) var masterCode: Code
     @Relationship(deleteRule: .cascade) var guess: Code
     @Relationship(deleteRule: .cascade, inverse: \Code.game) var _attempts: [Code] = []
     var pegChoices: [Peg]
-    @Transient var startTime: Date?  // nil while the timer is paused, never stored
+    @Transient var startTime: Date?
     var endTime: Date?
-    var elapsedTime: TimeInterval = 0  // time collected before the current start
-    var lastAttemptDate: Date? = Date.now  // for sorting games by recent
-    // stored, not computed: a #Predicate runs in the database, which can't see computed vars
+    var elapsedTime: TimeInterval = 0
+    var lastAttemptDate: Date? = Date.now
     var isOver = false
     
-    // the most recent attempt is first. Sorted here, because the database doesn't keep the order
     var attempts: [Code] {
         get { _attempts.sorted { $0.timestamp > $1.timestamp } }
         set { _attempts = newValue }
     }
     
-    // Codable starts from an empty game and then fills it
     init() {
         name = ""
         pegChoices = []
@@ -54,11 +49,10 @@ typealias Peg = String
     func startTimer() {
         if startTime == nil, !isOver {
             startTime = .now
-            elapsedTime += 0.00001  // @Transient startTime doesn't update the UI, so touch a var that does
+            elapsedTime += 0.00001
         }
     }
     
-    // called right before the database saves, so the stored elapsedTime is up to date
     func updateElapsedTime() {
         pauseTimer()
         startTimer()
@@ -84,9 +78,7 @@ typealias Peg = String
     
     func attemptGuess() {
         if guess.pegs.allSatisfy({ $0 == Code.missingPeg }) { return }
-        // attempts must be unique, their pegs are their identity
         if attempts.contains(where: { $0.pegs == guess.pegs }) { return }
-        // Code is a class now, `var attempt = guess` would be the same object, so make a real copy
         let attempt = Code(kind: .attempt(guess.match(against: masterCode)), pegs: guess.pegs)
         attempts.insert(attempt, at: 0)
         lastAttemptDate = .now
@@ -107,7 +99,6 @@ typealias Peg = String
 
 // MARK: Codable
 
-// startTime is @Transient, so it isn't saved. Only name, pegChoices and masterCode must be in the JSON
 extension CodeBreaker: Codable {
     enum CodingKeys: CodingKey {
         case name, pegChoices, masterCode, guess, attempts, elapsedTime, endTime, lastAttemptDate, isOver
